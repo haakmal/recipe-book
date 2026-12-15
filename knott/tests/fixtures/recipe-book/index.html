@@ -8,22 +8,22 @@
   <!--knott:head--><!--/knott:head-->
   <link rel="stylesheet" href="./fabric/style.css">
   <link rel="stylesheet" href="./fabric/weaves/style.css">
-  <link rel="stylesheet" href="./fabric/themes/recipe-book/style.css">
+  <link rel="stylesheet" href="./fabric/themes/recipe-book/style.css?v=01.1">
 </head>
 <body class="recipe-book">
-  <header class="book-header"><a class="brand" href="./">The recipe book<span>.</span></a><nav aria-label="Site"><a href="./knott/">Workbench ↗</a></nav></header>
+  <header class="book-header"><a class="brand" href="./">The recipe book<span>.</span></a><nav aria-label="Site"><a class="book-button" href="./knott/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M3 9h18"/></svg><span>Workbench</span></a></nav></header>
   <main>
-    <section class="book-intro"><p class="eyebrow">A collection for everyday cooking</p><h1>Cook something<br>good.</h1><p>Recipes to make, share and return to. A little collection for the everyday table.</p></section>
+    <section class="book-intro"><div><p class="eyebrow">Your everyday cookbook</p><h1>Cook something good.</h1><p>Recipes to make, share and return to.</p></div><div class="intro-mark" aria-hidden="true"><span>Mix.</span><span>Make.</span><span>Eat.</span></div></section>
     <div class="book-tools"><section class="knott-weave" data-knott-weave="recipe-filters"></section><section class="knott-weave" data-knott-weave="recipe-picker"></section></div>
     <section class="shelf" data-knott-string="recipes" data-knott-thread="recipe-shelf">
       <h2 class="shelf-heading">From the kitchen</h2>
       <template data-knott-repeat>
-        <article class="recipe-card"><a data-knott-link class="card-link"><img data-knott-field="image" data-knott-alt="title" alt="" loading="lazy"><div class="card-copy"><p class="eyebrow" data-knott-field="category"></p><h3 data-knott-field="title"></h3><p class="card-description" data-knott-field="description"></p><p class="card-meta"><span data-knott-field="minutes"></span> min · Serves <span data-knott-field="servings"></span><span class="card-arrow" aria-hidden="true">↗</span></p></div></a></article>
+        <article class="recipe-card"><a data-knott-link class="card-link"><div class="card-photo"><img data-knott-field="image" data-knott-alt="title" alt="" loading="lazy"><span class="photo-placeholder" aria-hidden="true">Recipe photo</span></div><div class="card-copy"><p class="eyebrow" data-knott-field="category"></p><h3 data-knott-field="title"></h3><p class="card-description" data-knott-field="description"></p><p class="card-meta"><span data-knott-field="minutes"></span> min · Serves <span data-knott-field="servings"></span><span class="card-arrow" aria-hidden="true"></span></p></div></a></article>
       </template>
       <div class="recipe-grid" data-knott-results></div>
     </section>
   </main>
-  <footer class="book-footer"><span>Made for the table.</span><a href="./docs/">Knott handbook ↗</a></footer>
+  <footer class="book-footer"><span>Made for the table.</span><a class="book-button secondary" href="./docs/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4h4a5 5 0 0 1 5 3 5 5 0 0 1 5-3h4v15h-4a5 5 0 0 0-5 2 5 5 0 0 0-5-2H3z"/></svg><span>Handbook</span></a></footer>
   <script type="module" src="./fabric/weaves/embed.js"></script>
 </body>
 </html>

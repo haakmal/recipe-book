@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,cp,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,writeFile,cp,mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {fileURLToPath} from 'node:url';
 import {publish} from '../publish.mjs';
-import {parse} from '../core/yaml.js';
+import {parse,stringify} from '../core/yaml.js';
 import {scaleRecipe} from '../../fabric/themes/recipe-book/model.js';
 import {resolveInternalReference,formatStructuredItem} from '../core/structured-list.js';
 const root=fileURLToPath(new URL('../../',import.meta.url));
@@ -21,8 +21,9 @@ test('starter builds clean prefixed recipe routes, connected shelf and resolved 
  const temporary=await mkdtemp(path.join(os.tmpdir(),'knott-recipe-'));t.after(()=>rm(temporary,{recursive:true,force:true}));
  for(const file of ['fabric','knott','docs','README.md','LICENSE'])await cp(path.join(root,file),path.join(temporary,file),{recursive:true});
  for(const file of ['index.html','knott.yaml','data','fabric/weaves/saved.yaml'])await cp(path.join(fixture,file),path.join(temporary,file),{recursive:true});
+ const recipesPath=path.join(temporary,'data/strings/recipes.yaml');const recipes=parse(await readFile(recipesPath,'utf8'));recipes[0].image='https://example.test/dish.jpg';await writeFile(recipesPath,stringify(recipes));
  const build=await publish({root:temporary,baseURL:'https://example.test/recipes-fork/'});assert.equal(build.knots,3);
  const html=await readFile(path.join(temporary,'dist/index.html'),'utf8'),detail=await readFile(path.join(temporary,'dist/recipes/sunday-pancakes/index.html'),'utf8');
  assert.match(html,/href="\/recipes-fork\/recipes\/sunday-pancakes\/"/);assert.match(html,/data-knott-thread="recipe-shelf"/);assert.match(html,/data-knott-weave="recipe-filters"/);assert.match(html,/data-knott-weave="recipe-picker"/);
- assert.match(detail,/data-knott-item="ingredients.id=flour"/);assert.match(detail,/data-knott-reference="ingredients.id=flour"[^>]*>200 g plain flour/);assert.match(detail,/data-knott-reference="ingredients.id=butter-pan.ingredient"[^>]*>butter/);assert.doesNotMatch(detail,/knott-reference-missing|\[object Object\]|\[\[ingredients/);assert.match(detail,/src="\/recipes-fork\/fabric\/themes\/recipe-book\/recipe.js\?v=01"/);
+ assert.match(html,/class="book-button"/);assert.match(html,/class="card-photo"/);assert.match(detail,/class="recipe-photo-frame"/);assert.match(detail,/<img[^>]*class="recipe-photo"[^>]*src="https:\/\/example.test\/dish.jpg"/);assert.match(detail,/<img[^>]*alt="Sunday pancakes"/);assert.match(detail,/class="book-button secondary"/);assert.match(detail,/data-knott-item="ingredients.id=flour"/);assert.match(detail,/data-knott-reference="ingredients.id=flour"[^>]*>200 g plain flour/);assert.match(detail,/data-knott-reference="ingredients.id=butter-pan.ingredient"[^>]*>butter/);assert.doesNotMatch(detail,/knott-reference-missing|\[object Object\]|\[\[ingredients/);assert.match(detail,/src="\/recipes-fork\/fabric\/themes\/recipe-book\/recipe.js\?v=01\.1"/);
 });

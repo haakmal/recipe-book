@@ -1,7 +1,7 @@
 format: 1
 name: Recipe Book
-version: '01'
-description: An airy pastel cookbook with linked ingredients, recipe cards and local serving adjustments.
+version: '01.1'
+description: A playful pastel cookbook with prominent dish photography, linked ingredients and local serving adjustments.
 threads:
 - id: recipe-shelf
   label: Recipe shelf
