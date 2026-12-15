@@ -1,0 +1,45 @@
+- id: flour
+  title: plain flour
+  category: Pantry
+- id: milk
+  title: milk
+  category: Dairy and eggs
+- id: eggs
+  title: eggs
+  category: Dairy and eggs
+- id: baking-powder
+  title: baking powder
+  category: Pantry
+- id: butter
+  title: butter
+  category: Dairy and eggs
+- id: salt
+  title: salt
+  category: Seasoning
+- id: chickpeas
+  title: cooked chickpeas
+  category: Pantry
+- id: cucumber
+  title: cucumber
+  category: Produce
+- id: lemon-juice
+  title: lemon juice
+  category: Produce
+- id: olive-oil
+  title: olive oil
+  category: Pantry
+- id: parsley
+  title: parsley
+  category: Produce
+- id: banana
+  title: ripe bananas
+  category: Produce
+- id: sugar
+  title: brown sugar
+  category: Pantry
+- id: yogurt
+  title: plain yogurt
+  category: Dairy and eggs
+- id: cinnamon
+  title: ground cinnamon
+  category: Seasoning

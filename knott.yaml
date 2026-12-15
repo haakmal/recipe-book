@@ -1,0 +1,31 @@
+project:
+  name: Recipe Book
+  description: A small collection of recipes to cook and keep.
+  theme: light
+weaves: fabric/weaves/saved.yaml
+fabric:
+  theme: recipe-book
+  string: recipes
+  themes:
+  - index
+  - editorial
+  - table
+  - recipe-book
+publishing:
+  enabled: true
+  branch: main
+  workflow: knott-publish.yml
+strings:
+  recipes:
+    label: Recipes
+    publish:
+      enabled: true
+      path: recipes
+    schema: data/schemas/recipes.yaml
+    data: data/strings/recipes.yaml
+  ingredients:
+    label: Ingredients
+    publish:
+      enabled: false
+    schema: data/schemas/ingredients.yaml
+    data: data/strings/ingredients.yaml

@@ -1,0 +1,152 @@
+- id: sunday-pancakes
+  title: Sunday pancakes
+  description: Soft, golden pancakes for a slow morning. Serve warm with fruit or a little maple syrup.
+  category: Breakfast
+  minutes: 25
+  servings: 4
+  ingredients:
+  - id: flour
+    ingredient: flour
+    quantity: 200
+    unit: g
+    scalable: true
+  - id: powder
+    ingredient: baking-powder
+    quantity: 2
+    unit: tsp
+    scalable: true
+  - id: milk
+    ingredient: milk
+    quantity: 250
+    unit: ml
+    scalable: true
+  - id: eggs
+    ingredient: eggs
+    quantity: 2
+    scalable: true
+  - id: butter-batter
+    ingredient: butter
+    quantity: 30
+    unit: g
+    preparation: (melted)
+    scalable: true
+  - id: salt
+    ingredient: salt
+    quantity: 1
+    unit: pinch
+    scalable: false
+  - id: butter-pan
+    ingredient: butter
+    preparation: (for the pan)
+    scalable: false
+  method: '1. Combine [[ingredients.id=flour]], [[ingredients.id=powder]] and [[ingredients.id=salt]] in a bowl.
+
+    2. Whisk [[ingredients.id=eggs]] with [[ingredients.id=milk]] and [[ingredients.id=butter-batter]]. Stir into the dry ingredients until just combined.
+
+    3. Heat a frying pan over medium heat and grease it with [[ingredients.id=butter-pan.ingredient]]. Add small ladles of batter.
+
+    4. Cook until bubbles appear and the edges set. Flip and cook the other side until golden. Serve warm.'
+  notes: Avoid overmixing the batter. Add a splash more milk if it is too thick.
+- id: lemon-chickpea-salad
+  title: Lemon chickpea salad
+  description: A bright, fresh lunch with crisp cucumber, herbs and lemon dressing.
+  category: Lunch
+  minutes: 15
+  servings: 2
+  ingredients:
+  - id: chickpeas
+    ingredient: chickpeas
+    quantity: 250
+    unit: g
+    preparation: (drained)
+    scalable: true
+  - id: cucumber
+    ingredient: cucumber
+    quantity: 150
+    unit: g
+    preparation: (diced)
+    scalable: true
+  - id: lemon
+    ingredient: lemon-juice
+    quantity: 2
+    unit: tbsp
+    scalable: true
+  - id: oil
+    ingredient: olive-oil
+    quantity: 2
+    unit: tbsp
+    scalable: true
+  - id: parsley
+    ingredient: parsley
+    quantity: 10
+    unit: g
+    preparation: (chopped)
+    scalable: true
+  - id: salt
+    ingredient: salt
+    preparation: (to taste)
+    scalable: false
+  method: '1. Put [[ingredients.id=chickpeas]] and [[ingredients.id=cucumber]] into a serving bowl.
+
+    2. Whisk [[ingredients.id=lemon]] with [[ingredients.id=oil]].
+
+    3. Toss the dressing through the salad, add [[ingredients.id=parsley]], and season with [[ingredients.id=salt.ingredient]] to taste.'
+  notes: Taste before serving. Add more lemon if needed.
+- id: banana-yogurt-loaf
+  title: Banana yogurt loaf
+  description: A simple, fragrant loaf with ripe bananas and a tender crumb.
+  category: Baking
+  minutes: 65
+  servings: 8
+  ingredients:
+  - id: bananas
+    ingredient: banana
+    quantity: 250
+    unit: g
+    preparation: (mashed)
+    scalable: true
+  - id: flour
+    ingredient: flour
+    quantity: 200
+    unit: g
+    scalable: true
+  - id: powder
+    ingredient: baking-powder
+    quantity: 2
+    unit: tsp
+    scalable: true
+  - id: cinnamon
+    ingredient: cinnamon
+    quantity: 1
+    unit: tsp
+    scalable: true
+  - id: sugar
+    ingredient: sugar
+    quantity: 100
+    unit: g
+    scalable: true
+  - id: eggs
+    ingredient: eggs
+    quantity: 2
+    scalable: true
+  - id: yogurt
+    ingredient: yogurt
+    quantity: 100
+    unit: g
+    scalable: true
+  - id: butter
+    ingredient: butter
+    quantity: 80
+    unit: g
+    preparation: (melted)
+    scalable: true
+  method: '1. Preheat the oven to 175°C (160°C fan). Line a small loaf tin.
+
+    2. Combine [[ingredients.id=flour]], [[ingredients.id=powder]] and [[ingredients.id=cinnamon]].
+
+    3. Whisk [[ingredients.id=eggs]] with [[ingredients.id=sugar]], then stir in [[ingredients.id=bananas]], [[ingredients.id=yogurt]] and [[ingredients.id=butter]].
+
+    4. Fold the dry mixture into the wet ingredients. Transfer to the tin.
+
+    5. Bake for 45–55 minutes, until a skewer inserted in the centre comes out clean. Cool before slicing.'
+  notes: Changing the number of servings may require a different tin and baking time. Adjust these independently.

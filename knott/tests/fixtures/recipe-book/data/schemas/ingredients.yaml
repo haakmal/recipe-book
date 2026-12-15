@@ -1,0 +1,20 @@
+presentation:
+  primary: title
+  secondary:
+  - category
+fields:
+- name: title
+  label: Ingredient name
+  type: text
+  required: true
+- name: category
+  label: Ingredient type
+  type: select
+  options:
+  - Pantry
+  - Produce
+  - Dairy and eggs
+  - Seasoning
+- name: notes
+  label: Notes
+  type: textarea

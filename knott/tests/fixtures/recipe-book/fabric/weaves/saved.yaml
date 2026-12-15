@@ -1,0 +1,25 @@
+- id: recipe-filters
+  name: Find a recipe
+  type: filter-controls
+  source: recipes
+  thread: recipe-shelf
+  controls:
+  - id: search
+    kind: search
+    label: Search recipes
+    field: title
+  - id: category
+    kind: select
+    label: Category
+    field: category
+  - id: time
+    kind: maximum
+    label: Maximum minutes
+    field: minutes
+- id: recipe-picker
+  name: Something to cook
+  type: randomiser
+  source: recipes
+  fromThread: recipe-shelf
+  display: title
+  buttonLabel: Pick a recipe

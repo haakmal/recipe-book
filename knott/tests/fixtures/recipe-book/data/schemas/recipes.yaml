@@ -1,0 +1,88 @@
+presentation:
+  primary: title
+  secondary:
+  - category
+  - minutes
+  - servings
+fields:
+- name: title
+  label: Recipe title
+  type: text
+  required: true
+- name: description
+  label: Introduction
+  type: textarea
+- name: category
+  label: Category
+  type: select
+  required: true
+  options:
+  - Breakfast
+  - Lunch
+  - Baking
+  - Dinner
+  - Dessert
+  - Other
+- name: minutes
+  label: Total time (minutes)
+  type: number
+  min: 1
+  integer: true
+  required: true
+- name: servings
+  label: Servings
+  type: number
+  min: 1
+  integer: true
+  required: true
+- name: image
+  label: Photograph
+  type: image
+- name: ingredients
+  label: Ingredients
+  type: structured-list
+  required: true
+  itemFormat: '{quantity} {unit} {ingredient} {preparation}'
+  fields:
+  - name: ingredient
+    label: Ingredient
+    type: reference
+    string: ingredients
+    required: true
+  - name: quantity
+    label: Quantity
+    type: number
+    min: 0
+  - name: unit
+    label: Unit
+    type: select
+    options:
+    - g
+    - kg
+    - ml
+    - L
+    - cup
+    - cups
+    - tbsp
+    - tsp
+    - pinch
+    - pinches
+    - clove
+    - cloves
+    - whole
+  - name: preparation
+    label: Preparation
+    type: text
+  - name: scalable
+    label: Scale with servings
+    type: boolean
+    default: true
+- name: method
+  label: Method
+  type: markdown
+  required: true
+  internalReferences: true
+- name: notes
+  label: Notes
+  type: markdown
+  internalReferences: true

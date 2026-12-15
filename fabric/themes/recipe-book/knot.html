@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title data-knott-title>Recipe Book</title>
+  <!--knott:head--><!--/knott:head-->
+  <link rel="stylesheet" href="../../../fabric/style.css">
+  <link rel="stylesheet" href="../../../fabric/weaves/style.css">
+  <link rel="stylesheet" href="../../../fabric/themes/recipe-book/style.css">
+</head>
+<body class="recipe-book">
+  <header class="book-header"><a class="brand" href="../../../">The recipe book<span>.</span></a><nav aria-label="Site"><a href="../../../knott/">Workbench ↗</a></nav></header>
+  <main data-recipe-detail>
+    <nav class="recipe-back"><a href="{{backHref}}">← All recipes</a></nav>
+    <article data-knott-knot="current">
+      <header class="recipe-heading"><p class="eyebrow" data-knott-field="category"></p><h1 data-knott-field="title"></h1><p class="recipe-description" data-knott-field="description"></p><p class="recipe-meta"><span data-knott-field="minutes"></span> minutes <span aria-hidden="true">·</span> Serves <span data-knott-field="servings" data-recipe-servings></span></p><img class="recipe-photo" data-knott-field="image" data-knott-alt="title" alt=""></header>
+      <div class="recipe-columns"><section class="ingredients-panel"><h2>Ingredients</h2><div data-recipe-controls hidden></div><div data-knott-field="ingredients"></div><p class="recipe-tip">Measurements are written for the original serving size.</p></section><section class="method-panel"><h2>Method</h2><div class="markdown recipe-method" data-knott-field="method"></div><aside class="recipe-notes"><h2>Kitchen notes</h2><div class="markdown" data-knott-field="notes"></div></aside></section></div>
+    </article>
+    <p role="status" class="recipe-status" data-recipe-status></p>
+  </main>
+  <footer class="book-footer"><span>Made for the table.</span><a href="../../../docs/">Knott handbook ↗</a></footer>
+  <script type="module" src="../../../fabric/themes/recipe-book/recipe.js?v=01"></script>
+</body>
+</html>
