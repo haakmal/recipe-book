@@ -7,10 +7,17 @@ fabric:
   theme: recipe-book
   string: recipes
   themes:
-  - index
-  - editorial
-  - table
-  - recipe-book
+    - index
+    - editorial
+    - table
+    - recipe-book
+  themeSettings:
+    recipe-book:
+      chrome:
+        handbook:
+          visible: false
+        themes:
+          visible: false
 publishing:
   enabled: true
   branch: main
