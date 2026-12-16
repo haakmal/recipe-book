@@ -1,11 +1,13 @@
-import {createKnott} from '../../../knott/core/knott.js?v=0.6.0-rc.5&patch=04.14.1';
+import {createKnott} from '../../../knott/core/knott.js?v=0.6.0-rc.5&patch=04.14.3';
 import {pageKnotContext} from '../../../knott/core/routes.js';
+import {applyThemeChromeSettings} from '../../../knott/core/theme-chrome.js?v=04.14.3';
 import {bindingData} from '../../../knott/core/fabric-bindings.js?v=04.14.1';
 import {formatStructuredItem,resolveInternalReference} from '../../../knott/core/structured-list.js';
 import {scaleRecipe} from './model.js';
 const node=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 async function enhance(root){
   const base=new URL('../../../',import.meta.url),client=createKnott({base,storage:null});
+  const config=await client.config();applyThemeChromeSettings(document,config,config.fabric?.theme||'recipe-book');
   const context=await pageKnotContext(client,location.pathname,base.pathname);
   if(context.stringId!=='recipes'||!context.knotId)return;
   const {schema,records,refs}=await bindingData(client,context.stringId),original=records.find(r=>r.id===context.knotId),field=schema.fields.find(f=>f.name==='ingredients');
