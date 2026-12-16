@@ -16,8 +16,10 @@
   <main>
     <h1 class="book-sr-only">Recipes</h1>
     <div class="book-tools"><section class="knott-weave book-filters" data-knott-weave="recipe-filters"></section><section class="knott-weave book-picker" data-knott-weave="recipe-picker"></section></div>
-    <details class="cook-with"><summary>Cook with...</summary><section class="knott-weave book-matcher" data-knott-weave="cook-with"></section>
-</details>
+    <details class="ingredient-finder">
+      <summary>Cook with...</summary>
+      <section class="knott-weave book-matcher" data-knott-weave="cook-with"></section>
+    </details>
     <section class="shelf" aria-label="Recipe collection" data-knott-string="recipes" data-knott-thread="recipe-shelf">
       <template data-knott-repeat>
         <article class="recipe-card"><a data-knott-link class="card-link"><div class="card-photo"><img data-knott-field="image" data-knott-alt="title" alt="" loading="lazy" decoding="async"><span class="photo-placeholder" aria-hidden="true">Recipe photo</span></div><div class="card-copy"><h2 data-knott-field="title"></h2><div class="card-meta"><span class="category-tag" data-knott-field="category"></span><span class="card-time"><span data-knott-field="minutes"></span> min</span><span class="card-servings">Serves <span data-knott-field="servings"></span></span></div></div></a></article>
