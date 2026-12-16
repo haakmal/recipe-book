@@ -16,6 +16,6 @@ test('optional matcher styles target actual core-generated classes, with respons
  for(const name of ['knott-weave-match-controls','knott-weave-match-selected','knott-weave-match-remove','knott-weave-match-list','knott-weave-match-summary']) {
   assert.ok(runtime.includes(name)); assert.ok(css.includes(name));
  }
- assert.match(css,/@media \(max-width:760px\)/);
- assert.match(css,/accent-color:var\(--sage-ink\)/);
+ assert.match(css, /@media\s*\(\s*max-width:\s*760px\s*\)/);
+ assert.match(css, /accent-color:\s*var\(--sage-ink\)/);
 });
