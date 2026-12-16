@@ -4,18 +4,18 @@
   source: recipes
   thread: recipe-shelf
   controls:
-  - id: search
-    kind: search
-    label: Search recipes
-    field: title
-  - id: category
-    kind: select
-    label: Category
-    field: category
-  - id: time
-    kind: maximum
-    label: Maximum minutes
-    field: minutes
+    - id: search
+      kind: search
+      label: Search recipes
+      field: title
+    - id: category
+      kind: select
+      label: Category
+      field: category
+    - id: time
+      kind: maximum
+      label: Maximum minutes
+      field: minutes
 - id: recipe-picker
   name: Something to cook
   type: randomiser
@@ -23,3 +23,10 @@
   fromThread: recipe-shelf
   display: title
   buttonLabel: Pick a recipe
+- name: Cook with...
+  type: reference-matcher
+  source: recipes
+  filters: []
+  buttonLabel: Pick a knot
+  matchField: ingredients.ingredient
+  id: cook-with
