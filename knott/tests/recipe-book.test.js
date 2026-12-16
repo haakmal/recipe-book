@@ -26,11 +26,24 @@ test('starter builds clean prefixed recipe routes, connected shelf and resolved 
  const build=await publish({root:temporary,baseURL:'https://example.test/recipes-fork/'});assert.equal(build.knots,3);
  const html=await readFile(path.join(temporary,'dist/index.html'),'utf8'),detail=await readFile(path.join(temporary,'dist/recipes/sunday-pancakes/index.html'),'utf8');
  assert.match(html,/href="\/recipes-fork\/recipes\/sunday-pancakes\/"/);assert.match(html,/data-knott-thread="recipe-shelf"/);assert.match(html,/data-knott-weave="recipe-filters"/);assert.match(html,/data-knott-weave="recipe-picker"/);
- assert.match(html,/class="book-button"/);assert.match(html,/data-knott-chrome-label="site-name">My recipes/);assert.match(html,/data-knott-chrome="workbench" hidden="" aria-hidden="true"/);assert.match(html,/class="card-photo"/);assert.match(detail,/class="recipe-photo-frame"/);assert.match(detail,/<img[^>]*class="recipe-photo"[^>]*src="https:\/\/example.test\/dish.jpg"/);assert.match(detail,/<img[^>]*alt="Sunday pancakes"/);assert.match(detail,/class="book-button secondary"/);assert.match(detail,/data-knott-item="ingredients.id=flour"/);assert.match(detail,/data-knott-reference="ingredients.id=flour"[^>]*>200 g plain flour/);assert.match(detail,/data-knott-reference="ingredients.id=butter-pan.ingredient"[^>]*>butter/);assert.doesNotMatch(detail,/knott-reference-missing|\[object Object\]|\[\[ingredients/);assert.match(detail,/src="\/recipes-fork\/fabric\/themes\/recipe-book\/recipe.js\?v=01\.2"/);
+ assert.match(html,/class="book-button"/);assert.match(html,/data-knott-chrome-label="site-name">My recipes/);assert.match(html,/data-knott-chrome="workbench" hidden="" aria-hidden="true"/);assert.match(html,/class="card-photo"/);assert.match(html,/class="book-sr-only">Recipes/);assert.doesNotMatch(html,/class="book-intro"|class="shelf-heading"|class="card-description"/);assert.match(html,/style\.css\?v=01\.3/);assert.match(html,/embed\.js\?v=04\.15/);assert.match(detail,/class="recipe-photo-frame"/);assert.match(detail,/<img[^>]*class="recipe-photo"[^>]*src="https:\/\/example.test\/dish.jpg"/);assert.match(detail,/<img[^>]*alt="Sunday pancakes"/);assert.match(detail,/class="book-button secondary"/);assert.match(detail,/data-knott-item="ingredients.id=flour"/);assert.match(detail,/data-knott-reference="ingredients.id=flour"[^>]*>200 g plain flour/);assert.match(detail,/data-knott-reference="ingredients.id=butter-pan.ingredient"[^>]*>butter/);assert.doesNotMatch(detail,/knott-reference-missing|\[object Object\]|\[\[ingredients/);assert.match(detail,/src="\/recipes-fork\/fabric\/themes\/recipe-book\/recipe.js\?v=01\.3"/);
 });
 
 test('Recipe Book palette uses a neutral base with only restrained sage and butter accents',async()=>{
  const css=await readFile(path.join(root,'fabric/themes/recipe-book/style.css'),'utf8');
  assert.match(css,/--background:#fafaf7/);assert.match(css,/--surface:#fff/);assert.match(css,/--sage:/);assert.match(css,/--butter:/);
  assert.doesNotMatch(css,/--peach|--lavender|#f2dcd2|#e0e1ee/i);
+});
+
+
+test('editorial recipe templates retain bindings and place notes after both columns',async()=>{
+ const theme=path.join(root,'fabric/themes/recipe-book');
+ const index=await readFile(path.join(theme,'index.html'),'utf8'),detail=await readFile(path.join(theme,'knot.html'),'utf8'),css=await readFile(path.join(theme,'style.css'),'utf8'),script=await readFile(path.join(theme,'recipe.js'),'utf8');
+ assert.doesNotMatch(index,/book-intro|shelf-heading|card-description/);
+ assert.match(index,/data-knott-thread="recipe-shelf"/);assert.match(index,/data-knott-repeat/);assert.match(index,/data-knott-link/);
+ assert.match(detail,/<h1 data-knott-field="title"><\/h1><p class="category-tag"/);
+ assert.match(detail,/<\/section><\/div><aside class="recipe-notes">/);
+ assert.match(detail,/data-recipe-controls hidden/);assert.match(detail,/data-knott-field="ingredients"/);assert.match(detail,/data-knott-field="method"/);
+ assert.match(css,/@media \(max-width:760px\)/);assert.match(css,/grid-template-areas:\s*"copy photo"/);assert.match(css,/grid-area:\s*photo/);assert.match(css,/--heading:Georgia/);
+ assert.match(script,/Decrease servings/);assert.match(script,/Increase servings/);assert.match(script,/input.stepDown\(\)/);assert.match(script,/input.stepUp\(\)/);
 });

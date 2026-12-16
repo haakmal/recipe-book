@@ -1,4 +1,4 @@
-import {createKnott} from '../../../knott/core/knott.js?v=0.6.0-rc.5&patch=04.14.3';
+import {createKnott} from '../../../knott/core/knott.js?v=0.6.0-rc.5&patch=04.15';
 import {pageKnotContext} from '../../../knott/core/routes.js';
 import {applyThemeChromeSettings} from '../../../knott/core/theme-chrome.js?v=04.14.3';
 import {bindingData} from '../../../knott/core/fabric-bindings.js?v=04.14.1';
@@ -26,14 +26,14 @@ async function enhance(root){
   }
   const controls=root.querySelector('[data-recipe-controls]');if(!controls||!Number.isInteger(original.servings)||original.servings<1||original.servings>100)return;
   const label=node('label','Servings');const input=node('input');input.type='number';input.id='recipe-serving-count';label.htmlFor=input.id;input.min='1';input.max='100';input.step='1';input.value=String(original.servings);
-  const reset=node('button','Reset');reset.type='button';const note=node('p','Scaled estimates; adjust seasoning, pan size and cooking time yourself.');note.className='scale-note';note.setAttribute('aria-live','polite');controls.className='recipe-controls';controls.append(label,input,reset,note);controls.hidden=false;
-  function update(){const count=input.valueAsNumber;if(!Number.isInteger(count)||count<1||count>100){input.setAttribute('aria-invalid','true');note.textContent='Choose 1–100 whole servings.';return;}
+  const stepper=node('div');stepper.className='serving-stepper';const minus=node('button','−'),plus=node('button','+');for(const [button,label] of [[minus,'Decrease servings'],[plus,'Increase servings']]){button.type='button';button.setAttribute('aria-label',label);}stepper.append(minus,input,plus);const reset=node('button','Reset');reset.type='button';reset.className='serving-reset';const note=node('p','Scaled estimates; adjust seasoning, pan size and cooking time yourself.');note.className='scale-note';note.setAttribute('aria-live','polite');controls.className='recipe-controls';controls.append(label,stepper,reset,note);controls.hidden=false;
+  function update(){const count=input.valueAsNumber;const valid=Number.isInteger(count)&&count>=1&&count<=100;minus.disabled=!valid||count===1;plus.disabled=!valid||count===100;if(!valid){input.setAttribute('aria-invalid','true');note.textContent='Choose 1–100 whole servings.';return;}
     const recipe=scaleRecipe(original,count);input.removeAttribute('aria-invalid');for(const item of recipe.ingredients){const row=rows.get(`ingredients.id=${item.id}`);if(row)row.text.textContent=formatStructuredItem(field,item,refs);}
     for(const {element,token} of referenceNodes){const result=resolveInternalReference(token,schema,recipe,refs);if(result)element.textContent=result.text;}
     for(const label of root.querySelectorAll('[data-recipe-servings]'))label.textContent=String(count);
     note.textContent=count===original.servings?'Original quantities.':'Scaled estimates; adjust seasoning, pan size and cooking time yourself.';
   }
-  input.addEventListener('input',update);reset.addEventListener('click',()=>{input.value=String(original.servings);update();});
+  input.addEventListener('input',update);minus.addEventListener('click',()=>{input.stepDown();update();});plus.addEventListener('click',()=>{input.stepUp();update();});reset.addEventListener('click',()=>{input.value=String(original.servings);update();});
   root.querySelector('.recipe-tip').textContent='Tick ingredients as you go. Adjusting servings never changes the saved recipe.';
   update();
 }

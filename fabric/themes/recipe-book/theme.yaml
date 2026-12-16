@@ -1,7 +1,7 @@
 format: 1
 name: Recipe Book
-version: '01.2'
-description: A photo-led recipe book with restrained pastel accents, linked ingredients and local serving adjustments.
+version: '01.3'
+description: An editorial cookbook with a photo index, linked ingredients and local serving adjustments.
 threads:
 - id: recipe-shelf
   label: Recipe shelf
