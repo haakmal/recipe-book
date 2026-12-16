@@ -1,4 +1,4 @@
-/* Recipe Book 01.3: editorial cookbook. Local system fonts, no external assets. */
+/* Recipe Book 01.4: editorial cookbook. Local system fonts, no external assets. */
 :root {
   color-scheme: light;
   --background:#fafaf7; --text:#242b26; --muted:#69736b; --line:#d9ded6;
@@ -45,8 +45,10 @@ body.recipe-book { max-width:76rem; padding:clamp(1rem,3vw,2.75rem); font-family
 .category-tag { display:inline-flex; border-radius:3px; padding:.15rem .45rem; background:var(--sage); color:var(--sage-ink); font-size:.75rem; font-weight:600; line-height:1.5; }
 .category-tag:empty { display:none; }
 .book-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem 1rem; border-top:1px solid var(--line); margin-top:3rem; padding-top:.75rem; }
-.recipe-back { padding:.5rem 0 .75rem; }
-.recipe-back .book-button { padding-left:0; }
+.recipe-back { margin:1rem 0 1.25rem; }
+.recipe-book .recipe-back-link { display:inline-flex; align-items:center; gap:.45rem; color:var(--sage-ink); font-size:.85rem; line-height:1.5; text-decoration:none; }
+.recipe-back-link svg { flex:none; width:16px; height:16px; }
+.recipe-back-link:hover { text-decoration:underline; text-underline-offset:.2em; }
 .recipe-heading { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(1.25rem,4vw,3rem); margin-bottom:1.5rem; padding-bottom:1.5rem; border-bottom:1px solid var(--line); align-items:center; }
 .recipe-heading-copy { min-width:0; }
 .recipe-heading h1 { font:700 clamp(2rem,4.5vw,3.8rem)/1.06 var(--heading); letter-spacing:-.04em; margin:0 0 .65rem; }

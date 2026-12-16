@@ -1,6 +1,6 @@
 format: 1
 name: Recipe Book
-version: '01.3'
+version: '01.4'
 description: An editorial cookbook with a photo index, linked ingredients and local serving adjustments.
 threads:
 - id: recipe-shelf
