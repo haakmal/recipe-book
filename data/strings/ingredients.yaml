@@ -1,45 +1,33 @@
-- id: flour
-  title: plain flour
-  category: Pantry
-- id: milk
-  title: milk
-  category: Dairy and eggs
-- id: eggs
-  title: eggs
-  category: Dairy and eggs
-- id: baking-powder
-  title: baking powder
-  category: Pantry
-- id: butter
-  title: butter
-  category: Dairy and eggs
-- id: salt
-  title: salt
-  category: Seasoning
 - id: chickpeas
-  title: cooked chickpeas
+  title: chickpeas
   category: Pantry
-- id: cucumber
-  title: cucumber
-  category: Produce
-- id: lemon-juice
-  title: lemon juice
-  category: Produce
-- id: olive-oil
-  title: olive oil
-  category: Pantry
-- id: parsley
-  title: parsley
-  category: Produce
-- id: banana
-  title: ripe bananas
-  category: Produce
-- id: sugar
-  title: brown sugar
-  category: Pantry
-- id: yogurt
-  title: plain yogurt
-  category: Dairy and eggs
-- id: cinnamon
-  title: ground cinnamon
+- title: salt
   category: Seasoning
+  id: 78b7bf67-2d8a-41d1-8330-4e81b9811054
+- title: cumin powder
+  category: Spice
+  id: cbf0085c-2a34-4eaa-9def-319faff74b3b
+- title: corriander powder
+  category: Spice
+  id: a9a262ab-7360-4af9-9603-d30d8e67b988
+- title: red chilli powder
+  category: Spice
+  id: 5af03c61-a447-4538-a16c-636fab2118fa
+- title: bouillon
+  category: Pantry
+  id: 1bffa296-05fb-4e43-b782-8992498079ce
+- title: cumin
+  category: Spice
+  id: d8fee1a7-74d3-498c-be9e-d63e6b001905
+- title: black pepper
+  category: Seasoning
+  id: 5f802b25-a96e-40b5-b711-c183f8b62f48
+- title: corriander
+  category: Spice
+  id: f122ae83-4dfb-4070-9c18-4e8c5fa16ebb
+- title: cinnamon
+  id: b3555b34-52d8-4c08-8354-65665787513a
+  category: Spice
+- title: cinnamon powder
+  category: Spice
+  id: b3851f35-35a5-448b-85f7-b4c3ea3e7c46
