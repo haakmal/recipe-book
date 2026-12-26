@@ -10,6 +10,11 @@
       ingredient: chickpeas
       quantity: 2
       unit: kg
+    - id: item-2e4e5ad6
+      scalable: true
+      ingredient: 78b7bf67-2d8a-41d1-8330-4e81b9811054
+      quantity: null
+      unit: to taste
   method: >-
     1. Combine [ingredients.id=flour]
 
