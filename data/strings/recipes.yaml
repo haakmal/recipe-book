@@ -15,6 +15,12 @@
       ingredient: 78b7bf67-2d8a-41d1-8330-4e81b9811054
       quantity: null
       unit: to taste
+    - scalable: true
+      id: item-12c14b2a-4015-4b43-a591-6a62abecbacb
+      unit: ml
+      quantity: 100
+      preparation: ""
+      ingredient: ed224bff-6780-42b4-81b8-91ad894cb0f0
   method: >-
     1. Combine [ingredients.id=flour]
 
