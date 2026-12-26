@@ -1,5 +1,8 @@
+import {mountLoomLayout} from './loom-layout.js?v=04.20.6';
+import {mountChainPanel,stageKind} from './loom-chains.js?v=04.20.7';
+import {mountChainPreview} from './loom-chain-preview.js?v=04.20.7';
 import { MATCHER_WEAVE, matcherFields } from '../core/reference-matcher.js?v=04.15';
-import {loadThemeContext, discoverThreads} from '../core/theme-contract.js?v=04.15';
+import {loadThemeContext, discoverThreads} from '../core/theme-contract.js?v=04.20.5';
 import {threadChoice} from './thread-choice.js?v=04.13';
 import { FILTER_WEAVE } from '../core/filter-controls.js?v=0.6.0-rc.5&patch=04.12.1';
 import { renderFilterEditor } from './loom-filter.js?v=0.6.0-rc.5&patch=04.13';
@@ -64,7 +67,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
   let previewContext = {}, contextFingerprint = '';
   let selectionMode = 'all', cleanSelectionMode = 'all', cleanEmptySelection = false, selectionOpen = false, selectionQuery = '';
   let records = [], recordsSource = '', recordsReady = false, recordsLoading = false, recordsError = '', recordsTicket = 0, selectionUI, inputUI;
-  let unsubscribe, deferredEvent = null;
+  let unsubscribe, deferredEvent = null, stageEdit=null, chainOpen=false, chainLoaded=false, chainPanel, chainPreview=null, chainPreviewDefinition='', chainPreviewBusy=false;
   const previewSubscribers = new Set();
   const visible = () => active && isVisible();
   const relevant = event => !event || event.string==='*'||event.string===current?.source||(schema.fields?.some(field=>['reference','relation'].includes(field.type)&&field.string===event.string)||matcherFields(schema).some(spec=>spec.field.string===event.string));
@@ -73,14 +76,14 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     const entry={callback,pending:null};previewSubscribers.add(entry);
     const off=knott.subscribe?.(topic,event=>{
       if(!relevant(event))return;
-      if(!visible()){entry.pending={string:'*',type:'deferred'};return;}
+      if(!visible()||!layout.shown('preview')){entry.pending={string:'*',type:'deferred'};return;}
       return callback(event);
     });
     return ()=>{previewSubscribers.delete(entry);off?.();};
   }};
   async function flushPreview(){
     for(const entry of previewSubscribers){
-      if(!visible()||!alive)break;
+      if(!visible()||!alive||!layout.shown('preview'))break;
       if(entry.pending){const event=entry.pending;entry.pending=null;await entry.callback(event);}
     }
   }
@@ -116,12 +119,15 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
   const dirtyState = el('span', '', 'loom-state'); dirtyState.setAttribute('aria-live', 'polite');
   const loomHelp = helpHint('Choose or create a weave. Save keeps a draft; Publish applies it to the website. A placed embed follows its saved weave. Switching workspaces keeps your unfinished form.', 'Help: Loom');
   const actions = el('div', null, 'loom-toolbar-actions');
+  const chainToggle=button('',()=>toggleChains(),'quiet loom-chain-toggle','waypoints');chainToggle.append(el('span','Chains','loom-chain-toggle-label'));chainToggle.id='loom-chains-toggle';chainToggle.title='Chains';chainToggle.setAttribute('aria-label','Chains');chainToggle.setAttribute('aria-expanded','false');chainToggle.setAttribute('aria-controls','loom-chain-panel');
+  const weaveToggle=button('',()=>toggleRegion('weaves'),'quiet loom-panel-toggle','layer-group');weaveToggle.id='loom-weaves-toggle';weaveToggle.setAttribute('aria-controls','loom-config');weaveToggle.title='Weaves';weaveToggle.setAttribute('aria-label','Weaves');weaveToggle.append(el('span','Weaves','loom-panel-label'));
+  const previewToggle=button('',()=>toggleRegion('preview'),'quiet loom-panel-toggle','eye');previewToggle.id='loom-preview-toggle';previewToggle.setAttribute('aria-controls','loom-test');previewToggle.title='Preview';previewToggle.setAttribute('aria-label','Preview');previewToggle.append(el('span','Preview','loom-panel-label'));
+  chainToggle.className+=' loom-panel-toggle';const leading=el('div',null,'loom-toolbar-leading');leading.append(chainToggle,weaveToggle,previewToggle,selectorLabel,create);
   actions.append(saveButton, discard, remove, loomHelp);
-  toolbar.append(selectorLabel, create, dirtyState, el('span', null, 'grow'), actions);
+  toolbar.append(leading, dirtyState, el('span', null, 'grow'), actions);
 
-  const columns = el('div', null, 'loom-columns');
-  const configPane = el('section', null, 'loom-config'); configPane.setAttribute('aria-label', 'Weave configuration');
-  const testPane = el('section', null, 'loom-test'); testPane.setAttribute('aria-label', 'Weave preview');
+  const configPane = el('section', null, 'loom-config'); configPane.id='loom-config';configPane.setAttribute('aria-label', 'Weave configuration');
+  const testPane = el('section', null, 'loom-test'); testPane.id='loom-test';testPane.setAttribute('aria-label', 'Weave preview');
   const previewHead = el('div', null, 'field-head loom-preview-head');
   const previewTitle = el('h2', 'Preview');
   const previewHelp = helpHint('Try the website component with your current data and configuration. Input controls check your values here without saving them. Other weaves also leave data unchanged. Page links open in a new tab and need a published or locally built site.', 'Help: Preview');
@@ -139,12 +145,24 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
   pathInput.addEventListener('input', () => { embedPath = pathInput.value; updateEmbed(); });
   const source = el('textarea'); source.readOnly = true; source.rows = 11; source.setAttribute('aria-label', 'Embed code'); source.spellcheck = false;
   codePanel.append(field('Path to site root', pathInput, 'Set this relative to the source HTML file where you paste the embed. Use ./ for root index.html or ../../../ for fabric/themes/index/index.html. Publishing adjusts the paths for generated pages.'), source);
-  testPane.append(previewHead, previewValues, preview, embedActions, codePanel);
-  columns.append(configPane, testPane);
-  root.append(toolbar, columns);
+  const weavePreviewHost=el('div',null,'loom-weave-preview');weavePreviewHost.append(previewHead,previewValues,preview,embedActions,codePanel);
+  const chainPreviewHost=el('section',null,'loom-chain-preview');chainPreviewHost.id='loom-chain-preview';chainPreviewHost.hidden=true;chainPreviewHost.setAttribute('aria-label','Chain preview');testPane.append(weavePreviewHost,chainPreviewHost);
+  const chainHost=el('aside',null,'loom-chain-panel');chainHost.id='loom-chain-panel';chainHost.hidden=true;chainHost.setAttribute('aria-label','Chain view');
+  const body=el('div',null,'loom-body');root.append(toolbar,body);
+  const layout=mountLoomLayout({body,panes:{chains:chainHost,weaves:configPane,preview:testPane},toggles:{chains:chainToggle,weaves:weaveToggle,preview:previewToggle},storageKey:`knott:loom-layout:v1:${siteBase}`});
+  chainOpen=layout.shown('chains');chainLoaded=chainOpen;
+  function syncWeaveToolbar(){selectorLabel.hidden=!layout.shown('weaves');create.hidden=!layout.shown('weaves');}
+  syncWeaveToolbar();
   host.replaceChildren(root);
 
   const dirty = () => current !== null && (serialise(current) !== clean || selectionMode !== cleanSelectionMode);
+  chainPanel=mountChainPanel({host:chainHost,knott,getWeaves:()=>saved,onDirty,notify,canChange:()=>alive&&!busy&&!refreshing&&!sourceLoading&&!chainPreviewBusy,previewBusy:()=>chainPreviewBusy,onDefinition:(definition,valid)=>{if(chainPreview&&(!valid||serialise(definition)!==chainPreviewDefinition)&&!chainPreviewBusy)closeChainPreview();},onPreview:openChainPreview,stageDirty:()=>!!stageEdit&&dirty(),stageEditing:()=>!!stageEdit,editStage:async stage=>{
+    if(!canLeave())return false;layout.set('weaves',true);syncWeaveToolbar();stageEdit=stage;await setCurrent(stage.weave);return true;
+  },leaveStage:async()=>{if(stageEdit){stageEdit=null;await setCurrent(saved[0]||null);}}});
+  function closeChainPreview(){if(chainPreviewBusy)return;const old=chainPreview;chainPreview=null;chainPreviewDefinition='';old?.destroy();chainPreviewHost.hidden=true;weavePreviewHost.hidden=false;if(alive&&layout.shown('preview'))void updatePreview();}
+  async function openChainPreview(definition){if(chainPreviewBusy||busy||refreshing||sourceLoading)return;layout.set('preview',true);closeChainPreview();chainPreviewDefinition=serialise(definition);weavePreviewHost.hidden=true;chainPreviewHost.hidden=false;chainPreview=mountChainPreview({host:chainPreviewHost,knott,chain:definition,notify,onClose:closeChainPreview,onBusy:value=>{const was=chainPreviewBusy;chainPreviewBusy=value;chainHost.inert=value;chainHost.setAttribute('aria-busy',String(value));updateControls();if(was&&!value&&alive&&pendingRefresh&&!busy){pendingRefresh=false;if(visible())void refresh();else defer();}}});await chainPreview.ready;}
+  async function toggleRegion(key){if(busy||refreshing||sourceLoading||chainPreviewBusy)return;if(!layout.toggle(key))return;chainOpen=layout.shown('chains');syncWeaveToolbar();if(key==='chains'&&chainOpen&&!chainLoaded){chainLoaded=true;await chainPanel.refresh();}if(key==='preview'&&layout.shown('preview')){await updatePreview();await flushPreview();}updateControls();}
+  async function toggleChains(){return toggleRegion('chains');}
   const normalFields = () => [{ name: 'id', label: 'ID', type: 'text' }, ...(schema.fields || []).filter(item => item.name !== 'id' && item.type!=='relation')];
   const primaryField = () => schema.presentation?.primary || schema.fields?.find(field=>field.type!=='relation')?.name || 'id';
   const labelFields = () => [...normalFields().filter(item=>item.type!=='structured-list'), ...((schema.fields || []).some(item => item.name === 'slug') ? [] : [{name: 'slug', label: 'Slug', type: 'text'}])];
@@ -193,6 +211,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     if (!current?.source) return 'Create a String in Workbench before making a weave.';
     if (!Object.hasOwn(manifest.strings, current.source)) return 'Choose an existing String for this weave.';
     if (!current.name?.trim()) return 'Give this weave a name.';
+    if(stageEdit&&!stageKind(current))return 'Chains currently support Filtered list, Counter, Randomiser and explicit create-button Actions.';
     if (needsRecords() && recordsError) return `Unable to load knots: ${recordsError}`;
     if (usesSelection() && selectionMode === 'selected' && !current.selectedIds?.length) return 'Choose at least one knot, or use All matching knots.';
     try {
@@ -206,31 +225,35 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
   }
   function updateOptions() {
     selector.replaceChildren();
-    if (!selected) selector.append(option('', current?.name?.trim() || 'New weave'));
+    if (!selected) selector.append(option('', stageEdit?`Chain stage · ${stageEdit.name}`:current?.name?.trim() || 'New weave'));
     for (const item of saved) selector.append(option(item.id, item.name || item.id));
     if (selected && !saved.some(item => item.id === selected)) selector.append(option(selected, `${current.name || selected} — missing`));
     selector.value = selected;
   }
   function updateControls() {
     if (!alive) return;
-    root.setAttribute('aria-busy', String(busy || refreshing || sourceLoading || waitingForRecords()));
-    saveButton.disabled = busy || refreshing || sourceLoading || waitingForRecords() || !!problem() || (!!selected && !dirty());
-    create.disabled = busy || refreshing || sourceLoading || !!loadError;
-    selector.disabled = busy || refreshing || sourceLoading || !!loadError;
-    remove.disabled = busy || refreshing || sourceLoading || !selected || !!loadError;
-    discard.hidden = !dirty(); discard.disabled = busy || refreshing || sourceLoading;
-    dirtyState.textContent = busy ? 'Saving…' : dirty() ? 'Unsaved' : selected ? 'Saved' : '';
-    configPane.querySelectorAll('input,select,textarea,button').forEach(node => { node.disabled = busy || refreshing || sourceLoading || node.dataset.unavailable === 'true' || (['selected-knot', 'targetId'].includes(node.name) && (recordsLoading || !!recordsError)); });
+    root.setAttribute('aria-busy', String(busy || chainPreviewBusy || refreshing || sourceLoading || waitingForRecords()));
+    saveButton.disabled = busy || chainPreviewBusy || refreshing || sourceLoading || waitingForRecords() || !!problem() || ((!!selected||!!stageEdit) && !dirty()) || (!!stageEdit&&!stageKind(current));
+    saveButton.setAttribute('aria-label',stageEdit?'Apply stage settings':'Save');saveButton.title=stageEdit?'Apply stage settings':'Save';
+    const actionLabel=saveButton.querySelector('.loom-action-label');if(actionLabel)actionLabel.textContent=stageEdit?'Apply stage':'Save';
+    layout.lock(busy||refreshing||sourceLoading||chainPreviewBusy);
+    saveButton.hidden=discard.hidden=remove.hidden=!layout.shown('weaves')&&!dirty();
+    create.disabled = busy || chainPreviewBusy || refreshing || sourceLoading || !!loadError;
+    selector.disabled = busy || chainPreviewBusy || refreshing || sourceLoading || !!loadError;
+    remove.disabled = busy || chainPreviewBusy || refreshing || sourceLoading || !selected || !!loadError;
+    discard.hidden = !dirty(); discard.disabled = busy || chainPreviewBusy || refreshing || sourceLoading;
+    dirtyState.textContent = busy ? 'Saving…' : stageEdit ? (dirty()?'Unsaved stage':'Chain stage') : dirty() ? 'Unsaved' : selected ? 'Saved' : '';
+    configPane.querySelectorAll('input,select,textarea,button').forEach(node => { node.disabled = busy || chainPreviewBusy || refreshing || sourceLoading || node.dataset.unavailable === 'true' || (['selected-knot', 'targetId'].includes(node.name) && (recordsLoading || !!recordsError)); });
     updateEmbed();
     onDirty();
   }
   function updateEmbed() {
-    const blocked = !selected ? 'Save this weave to create its embed.' : dirty() ? 'Save changes before copying the embed.' : problem();
+    const blocked = stageEdit ? 'This stage belongs to the Chain. Save the Chain in its panel.' : !selected ? 'Save this weave to create its embed.' : dirty() ? 'Save changes before copying the embed.' : problem();
     let text = '';
     try { if (!blocked) text = generateEmbed(selected, { basePath: embedPath }); }
     catch (error) { embedHint.textContent = error.message; source.value = ''; copyButton.disabled = true; return; }
     source.value = text;
-    copyButton.disabled = busy || refreshing || sourceLoading || waitingForRecords() || !!blocked;
+    copyButton.disabled = busy || chainPreviewBusy || refreshing || sourceLoading || waitingForRecords() || !!blocked;
     const bindings = [...new Set([...(current?.type === 'form' ? inputContextKeys(current) : []),...conditionContextKeys(current||{})])];
     embedHint.textContent = blocked || (bindings.length ? `Supply page values when embedding: ${bindings.join(', ')}. Preview values are not copied.` : '');
   }
@@ -251,6 +274,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     }
   }
   async function updatePreview() {
+    if(!layout.shown('preview'))return;
     renderPreviewValues();
     const message = problem();
     const fingerprint = serialise({ current, previewContext, selectionMode, recordsError, schema, loadError, sourceError, message, routes: manifest.strings });
@@ -269,7 +293,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
       if (alive && ticket === previewTicket) preview.replaceChildren(el('p', error.message, 'loom-preview-message'));
     }
   }
-  async function changed() { inputUI?.update(); updateControls(); await updatePreview(); }
+  async function changed() { inputUI?.update(); updateControls(); if(stageEdit)await chainPanel.render(); await updatePreview(); }
   function textControl(name, value, action) {
     const input = el('input'); input.type = 'text'; input.name = name; input.value = value ?? '';
     input.addEventListener('input', async () => { action(input.value); await changed(); });
@@ -664,11 +688,11 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     configPane.replaceChildren();
     if (!current) return;
     const typeSelect = el('select'); typeSelect.name = 'type';
-    Object.entries(types).forEach(([value, label]) => typeSelect.append(option(value, label)));
+    Object.entries(types).filter(([value])=>!stageEdit||['filter','counter','randomiser','form'].includes(value)).forEach(([value, label]) => typeSelect.append(option(value, label)));
     typeSelect.value = current.type;
     typeSelect.addEventListener('change', async () => {
       const next = typeSelect.value;
-      if (!alive || busy || refreshing || sourceLoading || !Object.hasOwn(types, next)) { typeSelect.value = current.type; return; }
+      if (!alive || busy || chainPreviewBusy || refreshing || sourceLoading || !Object.hasOwn(types, next)) { typeSelect.value = current.type; return; }
       if (next === current.type) return;
       const wasFilter = current.type === FILTER_WEAVE || current.type === MATCHER_WEAVE;
       current.type = next;
@@ -685,7 +709,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     for (const mode of weavePresentations) presentation.append(option(mode, mode[0].toUpperCase()+mode.slice(1)));
     presentation.value = current.presentation ?? 'block';
     presentation.addEventListener('change', async () => {
-      if (!alive || busy || refreshing || sourceLoading || !weavePresentations.includes(presentation.value)) { presentation.value = current.presentation ?? 'block'; return; }
+      if (!alive || busy || chainPreviewBusy || refreshing || sourceLoading || !weavePresentations.includes(presentation.value)) { presentation.value = current.presentation ?? 'block'; return; }
       if (presentation.value === 'block') delete current.presentation; else current.presentation = presentation.value;
       await changed();
     });
@@ -697,7 +721,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     sourceSelect.value = current.source;
     sourceSelect.addEventListener('change', async () => {
       const next = sourceSelect.value;
-      if (!alive || busy || refreshing || sourceLoading || next === current.source) { sourceSelect.value = current.source; return; }
+      if (!alive || busy || chainPreviewBusy || refreshing || sourceLoading || next === current.source) { sourceSelect.value = current.source; return; }
       if ((current.filters?.length || selectionMode === 'selected' || current.display || current.fields || current.targetId || current.targetContext || current.values || current.controls?.length || current.thread || current.fromThread || current.matchField) && !globalThis.confirm('Changing the String clears this weave’s conditions, selected knots, result label, input fields, supplied values and Filter controls. Continue?')) { sourceSelect.value = current.source; return; }
       const form = current, ticket = sourceTicket + 1;
       current.source = next; current.filters = []; delete current.selectedIds; delete current.display; delete current.fields; delete current.targetId; delete current.targetContext; delete current.values; delete current.thread; delete current.fromThread; delete current.controls; delete current.matchField;
@@ -803,8 +827,8 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
           value.name = `rule-${index}-value`;
           row.append(field(Object.hasOwn(rule,'context')?'Page value name':'Value', value));
         }
-        const removeRule = button('Remove condition', async () => { current.filters.splice(index, 1); renderRules(); await changed(); add.focus(); }, 'quiet loom-remove-condition', 'xmark');
-        row.append(removeRule); rules.append(row);
+        const removeRule = button('Remove condition', async () => { current.filters.splice(index, 1); renderRules(); await changed(); add.focus(); }, 'quiet loom-remove-condition', 'trash');
+        const ruleHead=el('div',null,'loom-rule-head');ruleHead.append(el('h4',`Condition ${index+1}`),removeRule);row.prepend(ruleHead);rules.append(row);
       });
     }
     renderRules();
@@ -850,19 +874,20 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     updateControls(); await updatePreview();
   }
   async function chooseNew() {
-    if (busy || refreshing || sourceLoading || !canLeave()) return;
-    await setCurrent(null); configPane.querySelector('input')?.focus();
+    if (busy || chainPreviewBusy || refreshing || sourceLoading || !canLeave()) return;
+    stageEdit=null;await setCurrent(null);if(chainLoaded||stageEdit)await chainPanel.render(); configPane.querySelector('input')?.focus();
   }
   selector.addEventListener('change', async () => {
-    if (busy || refreshing || sourceLoading || !canLeave()) { selector.value = selected; return; }
-    await setCurrent(saved.find(item => item.id === selector.value) || null);
+    if (busy || chainPreviewBusy || refreshing || sourceLoading || !canLeave()) { selector.value = selected; return; }
+    stageEdit=null;await setCurrent(saved.find(item => item.id === selector.value) || null);if(chainLoaded||stageEdit)await chainPanel.render();
   });
   async function discardChanges() {
-    if (busy || refreshing || sourceLoading || !canLeave()) return;
+    if (busy || chainPreviewBusy || refreshing || sourceLoading || !canLeave()) return;
+    if(stageEdit){const stage=stageEdit;await setCurrent(stage.weave);if(chainLoaded||stageEdit)await chainPanel.render();return;}
     try {
       manifest = await knott.config(); filePath = manifest.weaves || 'fabric/weaves/saved.yaml';
       saved = await loadWeaves(knott);
-      await setCurrent(saved.find(item => item.id === selected) || null);
+      await setCurrent(saved.find(item => item.id === selected) || null);if(chainLoaded||stageEdit)await chainPanel.render();
     } catch (error) { notify(error.message, 'error'); }
   }
   async function latestForWrite() {
@@ -879,10 +904,15 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     if (pendingRefresh) { pendingRefresh = false; if(visible())await refresh();else defer(); }
   }
   async function save() {
-    if (busy || refreshing || sourceLoading || waitingForRecords() || !current) return false;
+    if (busy || chainPreviewBusy || refreshing || sourceLoading || waitingForRecords() || !current) return false;
     const message = problem();
     if (message) { notify(message, 'error'); return false; }
-    if (selected && !dirty()) return true;
+    if(stageEdit){
+      if(!dirty())return true;
+      busy=true;updateControls();
+      try{const snapshot=copy(current);snapshot.name=snapshot.name.trim();validateWeave(snapshot,schema);await chainPanel.updateWeave(stageEdit.id,snapshot);stageEdit.weave=copy(snapshot);markClean();notify('Stage settings applied. Save the Chain to keep them.','success');return true;}catch(error){notify(error.message,'error');return false;}finally{await finishWrite();if(chainLoaded||stageEdit)await chainPanel.render();}
+    }
+    if (selected && !dirty()) return chainLoaded&&chainPanel.isDirty()?chainPanel.save():true;
     busy = true; updateControls();
     try {
       const { path, latest } = await latestForWrite();
@@ -902,7 +932,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     finally { if (alive) await finishWrite(); }
   }
   async function removeCurrent() {
-    if (busy || refreshing || sourceLoading || !selected || !globalThis.confirm(`Delete “${current.name || selected}”? Placed embeds will no longer have this configuration after publishing. Unsaved changes to this weave will also be discarded.`)) return;
+    if (busy || chainPreviewBusy || refreshing || sourceLoading || !selected || !globalThis.confirm(`Delete “${current.name || selected}”? Placed embeds will no longer have this configuration after publishing. Unsaved changes to this weave will also be discarded.`)) return;
     busy = true; updateControls();
     try {
       const { path, latest } = await latestForWrite();
@@ -916,7 +946,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
   }
   async function refresh(event) {
     if (!alive) return;
-    if (busy || refreshing) { pendingRefresh = true; return; }
+    if (busy || chainPreviewBusy || refreshing) { pendingRefresh = true; return; }
     refreshing = true; updateControls();
     try {
       const nextManifest = await knott.config();
@@ -963,7 +993,7 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
       if (!current) { current = defaultConfig(); selectionMode = 'all'; markClean(); renderConfig(); }
       await updatePreview();
     } finally {
-      if (alive) { refreshing = false; updateControls(); }
+      if (alive) { refreshing = false; updateControls(); if(chainLoaded)await chainPanel.refresh(); }
       if (pendingRefresh && alive && !busy) { pendingRefresh = false; if(visible())await refresh();else defer(); }
     }
   }
@@ -974,11 +1004,11 @@ export async function mountLoom({ host, knott, notify = () => {}, onDirty = () =
     refresh,
     setActive,
     save,
-    isDirty: () => busy || dirty(),
+    isDirty: () => busy || chainPreviewBusy || dirty() || chainPanel.isDirty(),
     focus() { selector.focus(); },
     destroy() {
       alive = false; previewTicket++; sourceTicket++; recordsTicket++; selectionUI = null; inputUI = null;
-      unsubscribe?.(); previewDispose?.(); host.replaceChildren();
+      unsubscribe?.(); previewDispose?.(); chainPreview?.destroy(); chainPanel.destroy(); layout.destroy(); host.replaceChildren();
     }
   };
 }

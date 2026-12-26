@@ -63,3 +63,62 @@ test('Read-only Chains cannot write; existing Threads can supply a filtered snap
   const c=await createWeaveChain({knott:k,threads,stages:[{id:'count',kind:'read',weave:{type:'counter',source:'games',fromThread:'shortlist'}}]});assert.deepEqual(await c.run('count'),{count:1});
   const noWriter=await createWeaveChain({knott:k,stages:example});noWriter.setInput('players',{value:2});noWriter.setInput('day',{value:'2026-12-26'});noWriter.setInput('game',{value:'azul'});await assert.rejects(noWriter.execute('save'),/durable draft writer/);assert.deepEqual(k.changes(),[]);threads.dispose();
 });
+
+test('Saved Chains use an optional managed file, preserve unrelated definitions and reject stale saves',async()=>{
+  const {saveChain,loadChains,inspectChain,choicesFor}=await import('../workbench/loom-chains.js');const {loadSavedChains}=await import('../../fabric/weaves/chain.js');
+  const k=fixture(),first={id:'first',name:'First',stages:example.map(s=>({...s,name:s.id}))},second={id:'second',name:'Second',stages:[{...input('message',text),name:'Message'}]};
+  assert.deepEqual(await loadSavedChains(k),[]);assert.equal((await loadChains(k)).raw,null);
+  const review=await inspectChain(k,first);assert.equal(review.problem,'');assert.deepEqual(choicesFor(review,'save','game'),[{stage:'game',port:'value'}]);
+  await saveChain(k,first,null);await saveChain(k,second,null);assert.deepEqual((await loadSavedChains(k)).map(c=>c.id),['first','second']);
+  const changed={...first,name:'Updated'};await saveChain(k,changed,first);assert.deepEqual((await loadSavedChains(k)).map(c=>c.name),['Updated','Second']);
+  await assert.rejects(saveChain(k,{...first,name:'Stale'},first),/changed elsewhere/);assert.deepEqual((await loadSavedChains(k)).map(c=>c.name),['Updated','Second']);
+  assert.deepEqual(k.changes().map(c=>c.path),['fabric/weaves/chains.yaml']);assert.ok((await k.files()).some(f=>f.path==='fabric/weaves/chains.yaml'));
+  const invalid={...first,id:'invalid',stages:[{...first.stages[0]},{...first.stages[3],connections:{players:{stage:'missing',port:'value'}}}]};await assert.rejects(saveChain(k,invalid,null),/unknown source output/);assert.equal((await loadSavedChains(k)).length,2);
+});
+
+test('Removing a String used by a saved Chain is blocked, and malformed Chain YAML cannot be staged',async()=>{
+  const {saveChain}=await import('../workbench/loom-chains.js');const k=fixture();await k.createString({id:'extras',label:'Extras',fields:[{name:'title',type:'text',label:'Title'}]});
+  await saveChain(k,{id:'extra',name:'Extra',stages:[{id:'extra',name:'Extra reference',kind:'input',outputs:{value:{type:'reference',source:'extras'}},connections:{}}]},null);
+  await assert.rejects(k.removeString('extras'),/saved Chain Extra/);assert.ok((await k.config()).strings.extras);
+  await assert.rejects(k.stageFile('fabric/weaves/chains.yaml','not: a list'),/Saved Chains must be a list/);
+});
+
+test('Connected Randomiser draws only eligible records, Selection invalidates and composed Action validates without staging',async()=>{
+  const k=fixture();const stages=[...example.slice(0,2),input('quantity'),example[3],
+    {id:'draw',kind:'read',weave:{type:'randomiser',source:'games',resultCount:1},connections:{collection:connect('eligible','records'),quantity:connect('quantity')}},
+    {id:'choose',kind:'selection',weave:{type:'selection',source:'games'},connections:{collection:connect('draw','records')}},
+    {...example[5],connections:{...example[5].connections,game:connect('choose','id')}}];
+  const c=await createWeaveChain({knott:k,stages,dryRun:true,random:()=>0});
+  c.setInput('players',{value:5});c.setInput('day',{value:'2026-12-26'});c.setInput('quantity',{value:2});
+  assert.throws(()=>c.choose('choose','carcassonne'),/not ready/);await c.run('eligible');
+  assert.deepEqual((await c.run('draw')).records.map(r=>r.id),['carcassonne','codenames']);
+  assert.throws(()=>c.choose('choose','azul'),/current collection/);c.choose('choose','carcassonne');
+  const receipt=await c.execute('save');assert.equal(receipt.record.game_id,'carcassonne');assert.equal(receipt.record.players,5);assert.equal(receipt.record.date,'2026-12-26');assert.deepEqual(k.changes(),[]);
+  await assert.rejects(c.execute('save'),/completed/);c.choose('choose','carcassonne');await assert.rejects(c.execute('save'),/completed/);
+  await c.run('draw');assert.equal(state(c,'choose').status,'idle');assert.equal(state(c,'save').status,'idle');assert.equal(state(c,'day').outputs.value,'2026-12-26');
+  c.setInput('quantity',{value:1.5});await assert.rejects(c.run('draw'),/whole number/);assert.equal(state(c,'choose').canChoose,false);
+  c.setInput('quantity',{value:100});assert.equal((await c.run('draw')).records.length,3);c.setInput('players',{value:20});await c.run('eligible');assert.deepEqual(await c.run('draw'),{records:[],count:0});assert.throws(()=>c.choose('choose','carcassonne'),/current collection/);c.dispose();
+  const bad=structuredClone(stages);bad[5].weave.source='plays';await assert.rejects(createWeaveChain({knott:k,stages:bad}),/incompatible/);
+  const live=await createWeaveChain({knott:k,writer:k,stages,random:()=>0});live.setInput('players',{value:5});live.setInput('day',{value:'2026-12-26'});live.setInput('quantity',{value:1});await live.run('eligible');await live.run('draw');live.choose('choose','carcassonne');assert.deepEqual(k.changes(),[]);await live.execute('save');assert.equal(k.changes().length,1);assert.equal((await k.get('plays')).length,4);live.dispose();
+});
+
+test('Headless saved Chain sessions are isolated, read-only by default, and stage only on explicit execution',async()=>{
+  const {openSavedChainSession}=await import('../../fabric/weaves/chain-session.js');
+  const {saveChain}=await import('../workbench/loom-chains.js');
+  const k=fixture(),stages=example.map(s=>({...s,name:s.id,connections:s.connections??{}}));
+  await saveChain(k,{id:'direct-play',name:'Direct play',stages},null);
+  const baseline=k.changes().length;let factoryCalls=0;
+  const read=await openSavedChainSession({knott:k,id:'direct-play',writer:()=>{factoryCalls++;return k;}});
+  const write=await openSavedChainSession({knott:k,id:'direct-play',mode:'stage',writer:()=>{factoryCalls++;return k;},validate:chain=>assert.equal(chain.stages.at(-1).weave.source,'plays')});
+  assert.equal(factoryCalls,1);assert.equal(read.mode,'read');assert.equal(write.graph.stages.at(-1).inputs.game.source,'games');
+  for(const s of [read,write]){s.setInput('game',{value:'carcassonne'});s.setInput('players',{value:5});s.setInput('day',{value:'2026-12-26'});}
+  await read.run('eligible');await read.run('count');assert.equal(state(read,'count').outputs.count,3);assert.equal(state(write,'count').status,'idle');
+  await assert.rejects(read.execute('save'),/read-only/);assert.equal(k.changes().length,baseline);assert.equal((await k.get('plays')).length,3);
+  write.setInput('game',{value:'missing'});await assert.rejects(write.execute('save'),/does not exist/);assert.equal((await k.get('plays')).length,3);
+  write.setInput('game',{value:'carcassonne'});const saved=await write.execute('save');assert.equal(saved.record.players,5);assert.equal(saved.record.game_id,'carcassonne');assert.equal(saved.record.date,'2026-12-26');assert.equal((await k.get('plays')).length,4);
+  await assert.rejects(write.execute('save'),/already completed/);write.reset();assert.equal((await k.get('plays')).length,4);
+  read.dispose();write.dispose();write.dispose();assert.throws(()=>write.snapshot(),/disposed/);
+  await assert.rejects(openSavedChainSession({knott:k,id:'missing'}),/not found/);
+  await assert.rejects(openSavedChainSession({knott:k,id:'direct-play',mode:'stage'}),/durable project draft writer/);
+  await assert.rejects(openSavedChainSession({knott:k,id:'direct-play',mode:'stage',writer:()=>{throw Error('not called');},validate:()=>{throw Error('incompatible theme');}}),/incompatible theme/);
+});
