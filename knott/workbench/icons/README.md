@@ -53,3 +53,9 @@ To add an icon, place its SVG and relevant license here and declare its URL in `
 `waypoints.svg` is a locally drawn Waypoints-style outline for the Chain toggle, distinct from the Loom workspace icon. The upstream SVG was not retrieved; it is not a verbatim Lucide asset.
 
 `pencil.svg` — original local outline for compact structured-list reference editing.
+
+`grid-lines.svg` uses Lucide grid-lines outline geometry, verified against the Iconify Lucide collection (https://git.vdm.dev/agerix/iconify-collections-json/src/branch/master/json/lucide.json). Bundled under the existing ISC license. `accessibility.svg` and `input.svg` are original local outline icons.
+
+`lock.svg` is a local outline symbol for local access settings.
+
+`trash.svg`, `monitor.svg` and `undo.svg` use original local rounded outline geometry (04.20.10). The trash icon replaces the former solid Font Awesome asset; existing action labels and names are unchanged.

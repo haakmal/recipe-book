@@ -77,18 +77,6 @@
 .loom-toolbar-actions { display:flex; align-items:center; gap:var(--space-2); flex:none; }
 .loom-toolbar-actions>.field-help { position:relative; flex:none; }
 .loom-toolbar-actions>.field-help>summary { width:var(--control-height); height:var(--control-height); }
-@media(max-width:820px) {
-  .loom-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:6px; padding:8px var(--gutter) 10px; }
-  .loom-selector { grid-column:1; grid-row:1; max-width:none; display:flex; flex-direction:column; align-items:stretch; gap:2px; }
-  .loom-selector>select { width:100%; max-width:none; min-width:0; }
-  #loom-new { grid-column:2; grid-row:1; white-space:nowrap; padding-inline:8px; }
-  .loom-state { grid-column:1; grid-row:2; align-self:center; margin:0; min-width:0; }
-  .loom-toolbar-actions { grid-column:2; grid-row:2; gap:4px; }
-  .loom-toolbar .loom-toolbar-action { width:36px; min-width:36px; padding:0; height:var(--control-height); border-color:transparent; background:transparent; color:var(--text); }
-  .loom-toolbar .loom-toolbar-action:hover:not(:disabled) { background:var(--hover); }
-  .loom-action-label { display:none; }
-  .loom-toolbar .loom-toolbar-action>.icon { width:16px; height:16px; flex-basis:16px; }
-}
 
 /* Chain view is a pull-out column, not a separate graph editor. */
 .loom-body { display:grid; grid-template-columns:var(--loom-grid,minmax(260px,3fr) 8px minmax(220px,2fr)); flex:1; min-height:0; min-width:0; overflow:hidden; }
@@ -98,9 +86,10 @@
 .loom-chain-stages { display:flex; flex-direction:column; border:1px solid var(--border); border-radius:var(--radius); }
 .loom-chain-row { display:flex; flex-direction:column; gap:var(--space-1); padding:var(--space-1); min-width:0; }
 .loom-chain-row+.loom-chain-row { border-top:1px solid var(--border); }
-.loom-chain-stage { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; text-align:left; white-space:normal; overflow-wrap:anywhere; gap:var(--space-half); border-color:transparent; }
+.loom-chain-stage { flex:1; min-width:0; display:flex; flex-direction:row; align-items:baseline; justify-content:flex-start; text-align:left; white-space:nowrap; gap:var(--space-2); border-color:transparent; }
+.loom-chain-stage>span { min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .loom-chain-stage[aria-pressed=true] { background:var(--selected); border-color:var(--border); }
-.loom-chain-stage small { display:block; }
+.loom-chain-stage small { display:block; font-size:var(--hint-size); font-style:italic; font-weight:400; flex:0 1 auto; min-width:0; max-width:55%; overflow:hidden; text-overflow:ellipsis; }
 .loom-chain-actions { display:flex; align-items:center; flex:none; gap:var(--space-half); }
 .loom-chain-icon { flex:0 0 var(--compact-control-height); width:var(--compact-control-height); height:var(--compact-control-height); min-height:var(--compact-control-height); padding:0; border-color:transparent; }
 .loom-chain-detail { display:flex; flex-direction:column; gap:var(--space-3); border-top:1px solid var(--border); padding-top:var(--space-4); }
@@ -108,6 +97,7 @@
 
 /* Place the Chain disclosure beside the panel it controls, before the Weave selector. */
 .loom-toolbar-leading { display:flex; align-items:center; gap:var(--space-2); min-width:0; flex:0 1 auto; }
+.loom-region-switch { display:flex; align-items:center; gap:var(--space-2); flex:none; }
 .loom-panel-toggle { min-height:var(--control-height); flex:none; border:1px solid var(--border); }
 .loom-panel-toggle>.icon { width:16px; height:16px; flex-basis:16px; }
 .loom-chain-panel { background:var(--surface); padding:var(--space-4) var(--gutter); }
@@ -125,17 +115,6 @@
 .loom-chain-mapped-values { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--space-2); margin:0; overflow-wrap:anywhere; }
 .loom-chain-mapped-values dt { color:var(--muted); }
 .loom-chain-mapped-values dd { margin:0; }
-@media(max-width:820px) {
-  .loom-toolbar-leading { grid-column:1/-1; grid-row:1; align-items:end; }
-  .loom-toolbar-leading>.loom-selector { flex:1; min-width:0; max-width:none; }
-  .loom-toolbar-leading>#loom-new { flex:none; }
-  .loom-toolbar-leading>.loom-chain-toggle { padding-inline:var(--space-2); }
-}
-@media(max-width:460px) {
-  .loom-chain-toggle-label,.loom-panel-label { display:none; }
-  .loom-toolbar-leading>.loom-panel-toggle { width:var(--control-height); padding:0; }
-  .loom-toolbar-leading>#loom-new { padding-inline:var(--space-2); }
-}
 
 /* Chain panel stays a stage overview; configure in a bounded native modal. */
 .loom-chain-additions { align-self:flex-start; max-width:100%; }
@@ -168,11 +147,48 @@
 .loom-chain-additions .menu-popover { position:static; max-width:100%; width:100%; min-width:0; margin-top:var(--space-1); }
 .loom-chain-additions>summary { display:flex; align-items:center; gap:var(--space-2); }
 @media(max-width:900px) {
-  .loom-body { display:flex; flex-direction:column; overflow:auto; }
-  .loom-body>.loom-config,.loom-body>.loom-test,.loom-body>.loom-chain-panel { flex:none; overflow:visible; border-bottom:1px solid var(--border); }
+  .loom-body { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); overflow:hidden; }
+  .loom-body>.loom-config,.loom-body>.loom-test,.loom-body>.loom-chain-panel { min-width:0; min-height:0; overflow:auto; }
   .loom-body>.loom-resize { display:none; }
 }
-@media(max-width:820px) {
-  .loom-toolbar-leading { align-items:center; }
-  .loom-toolbar-leading>.loom-selector { flex:1 1 120px; }
+/* Mobile: a stable two-row toolbar, regardless of visible regions. The
+   desktop flex group is flattened only here; source order and labels remain. */
+@media(max-width:900px) {
+  .loom-toolbar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); grid-auto-rows:auto; align-items:center; gap:var(--space-1); padding:var(--space-2) var(--gutter); }
+  .loom-toolbar-leading { display:contents; }
+  .loom-toolbar>.grow { display:none; }
+  .loom-region-switch { grid-column:1/4; grid-row:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; min-width:0; padding:2px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); }
+  .loom-toolbar .loom-region-switch .loom-panel-toggle { min-width:0; width:100%; padding:0; border-color:transparent; min-height:calc(var(--control-height) - 6px); height:calc(var(--control-height) - 6px); }
+  .loom-toolbar .loom-region-switch .loom-panel-toggle[aria-pressed=true] { border-color:var(--strong-border); }
+  .loom-chain-toggle-label,.loom-panel-label,.loom-action-label { display:none; }
+  .loom-toolbar-actions { grid-column:4/-1; grid-row:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-1); min-width:0; }
+  .loom-toolbar .loom-toolbar-action { width:100%; min-width:0; height:var(--control-height); padding:0; }
+  #loom-save { grid-column:1; grid-row:1; }
+  #loom-discard { grid-column:2; grid-row:1; }
+  #loom-delete { grid-column:3; grid-row:1; }
+  .loom-toolbar-actions>.field-help { grid-column:4; grid-row:1; width:100%; min-width:0; }
+  .loom-toolbar-actions>.field-help>summary { width:100%; }
+  .loom-selector { grid-column:1/5; grid-row:2; max-width:none; width:100%; min-width:0; display:flex; align-items:center; gap:var(--space-1); }
+  .loom-selector>span { display:none; }
+  .loom-selector>select { flex:1; width:100%; max-width:none; min-width:0; }
+  #loom-new { grid-column:5; grid-row:2; min-width:0; width:100%; padding:0; }
+  .loom-new-label { display:none; }
+  .loom-state { grid-column:6/-1; grid-row:2; margin:0; min-width:0; text-align:right; overflow-wrap:anywhere; }
+  .loom-toolbar:has(.loom-selector[hidden]) .loom-state { grid-column:1/-1; }
+  .loom-toolbar:has(.loom-selector[hidden]) .loom-state:empty { display:none; }
 }
+@media(min-width:480px) and (max-width:900px) {
+  .loom-selector { grid-column:1/4; }
+  #loom-new { grid-column:4/6; padding-inline:var(--space-2); }
+  .loom-new-label { display:inline; }
+}
+
+
+.loom-preview-head { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); padding-bottom:var(--space-3); border-bottom:1px solid var(--border); }
+.loom-preview-head h2 { margin-right:auto; }
+.loom-preview-switch { flex:none; }
+.loom-chain-head>button.quiet { border-color:var(--border); }
+.loom-chain-stage:hover { background:var(--hover); }
+.loom-chain-row-line { min-width:0; }
+.loom-chain-panel { container-type:inline-size; }
+@container (max-width:270px) { .loom-chain-stage { white-space:normal; flex-wrap:wrap; gap:var(--space-1); } .loom-chain-stage>span { overflow-wrap:anywhere; } .loom-chain-stage small { max-width:100%; overflow-wrap:anywhere; } }
