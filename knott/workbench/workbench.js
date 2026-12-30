@@ -1,11 +1,13 @@
+import {createExperience, authoringLevels, allowsAuthoring, experienceComparison} from './experience.js?v=1.3.0';
+import {mountFabricPages} from './fabric-pages.js?v=1.3.0';
 import {chainPath,chainPathAvailable,assertSavedChains} from '../core/chains.js?v=04.20.2';
 import {openQuickAdd,validateQuickAdd} from './quick-add.js?v=04.19.3';
 import {queueItems,focusedChanges,queueProgress} from './sequential-edit.js?v=04.18.4';
 import {fieldKey,fieldProperties,planFieldChange,reviewFieldRemoval} from './bulk-fields.js?v=04.18.3';
 import {editableFields,draftData,sharedValue,planBulk,bulkOperations,bulkOperandReady} from './bulk-edit.js?v=04.18.2';
-import {processingStatus} from './processing.js?v=04.17.3';
-import {fetchCumulativeUpdate,reviewUpdate,installReviewedUpdate} from './update-installation.js?v=04.20.12';
-import {installedRelease,releaseRepository,catalogueURL,releasePage,updatePreference,createUpdateDiscovery,browserUpdatePath} from './update-discovery.js?v=04.20.12';
+import {processingStatus} from './processing.js?v=1.2.2';
+import {fetchCumulativeUpdate,reviewUpdate,installReviewedUpdate} from './update-installation.js?v=1.2.1';
+import {installedRelease,releaseRepository,catalogueURL,releasePage,updatePreference,createUpdateDiscovery,browserUpdatePath} from './update-discovery.js?v=1.3.0';
 import {encodeDraftBackup,decodeDraftBackup,recoveryFingerprint,backupLimit} from './draft-recovery.js?v=04.16.1';
 import {createKnotDraftStore,draftScope} from './knot-drafts.js?v=04.18.1';
 import {recordKey,draftKey,changeSelection,planKnotDeletion} from './selection.js?v=04.18';
@@ -15,10 +17,10 @@ import {createReferenceSummaries,summaryText} from './reference-summary.js?v=04.
 import {structuredSchemaEditor} from './structured-editor.js?v=04.20.8';
 import {referenceSpecs,structuredText} from '../core/structured-list.js';
 import {disclosure} from './disclosure.js?v=04.13.2';
-import {loadThemeContract} from '../core/theme-contract.js?v=04.20.5';
+import {loadThemeContract} from '../core/theme-contract.js?v=1.2.0';
 import {directPublishingPreference} from '../core/site-publisher.js?v=04.14.1';
 import {createProjectAccess,makeAuthentication,projectAuthentication} from './local-lock.js?v=04.14';
-import { knott } from '../core/knott.js?v=0.6.0-rc.5&patch=04.20.5';
+import { knott } from '../core/knott.js?v=0.6.0-rc.5&patch=1.2.0';
 import { parse, stringify } from '../core/yaml.js';
 import { GitHubRepository } from '../core/github.js?v=0.6.0-rc.5&patch=04.14.1';
 import { createRepositorySession } from '../core/repository-session.js';
@@ -32,7 +34,7 @@ import { el, button, display, download, icon, helpHint } from './dom.js';
 import { formField, toggle } from './forms.js';
 import { mountConfiguration } from './configuration.js?v=04.9.4';
 import { createAppearance, accentOptions } from './appearance.js?v=04.20.10';
-import { mountSiteAppearance } from './site-appearance.js?v=0.6.0-rc.5&patch=04.20.5';
+import { mountSiteAppearance } from './site-appearance.js?v=0.6.0-rc.5&patch=1.2.1';
 import { recordView, fieldsTable, observeTableValues, recordColumns, nextSort, createRecordIndex, updateRecordSelection } from './records.js?v=0.6.0-rc.5&patch=04.18.5';
 import { mountGettingStarted } from './getting-started.js?v=0.6.0-rc.5&patch=04.16';
 import { tarFiles } from '../core/archive.js';
@@ -54,12 +56,13 @@ let manifest, stringName, schema, knots = [], selected = null, view = 'table';
 let editor = null, repository = null, repoSettings = {}, request = 0, renderTicket = 0, referenceLabels = {}, relationLabels = new Map();
 let uiBusy = false, bench = 'knots';
 let publication = null, publicationMonitor = null, updateReceipt = null;
+let fabricPages=null;
 let activeWorkspace = 'workbench', loom = null, loomMount = null, loomModule = null, workspaceRequest = 0;
 let benchPending = new Set(), benchRefresh = null;
 let projectManifest, projectConfigTicket=0;
 let projectEditor = null, projectReturnFocus = null, pendingProjectFocus = null;
 let settingsVisible=false, activeSettingsSection="appearance";
-const websiteSections={preferences:'settings-preferences',accessibility:'settings-accessibility',appearance:'appearance',content:'settings-content',connections:'settings-connections',regions:'settings-regions',mappings:'settings-mappings',advanced:'settings-advanced'};
+const websiteSections={experience:'settings-experience',preferences:'settings-preferences',accessibility:'settings-accessibility',appearance:'appearance',content:'settings-content',connections:'settings-connections',regions:'settings-regions',mappings:'settings-mappings',advanced:'settings-advanced'};
 const settingsSections={...websiteSections,'local-lock':'local-lock-settings',configuration:'configuration',drafts:'draft-recovery',updates:'update-settings',repository:'project-settings',publishing:'publishing-settings'};
 let connectionAttempt = 0, connecting = false;
 let stopObservingTable = () => {};
@@ -67,6 +70,7 @@ let recordSnapshot = null, renderedKnots = null, editorialFilter='all', readyBas
 let selectionMode=false, selectionScope=null, selectionKeys=new Set(), selectionAnchor=null, selectionItems=new Map();
 const workspaceFocus = { workbench: null, loom: null };
 const projectRoot = new URL('../../', import.meta.url).href;
+const experiencePreferences=createExperience({project:projectRoot});
 const updateChecks=updatePreference(projectRoot);
 const updates=createUpdateDiscovery({onChange:renderUpdateStatus});
 const localEditorialScope=draftScope(projectRoot);
@@ -168,7 +172,7 @@ async function operation(action,{announce=false}={}) {
   if (uiBusy) return;
   uiBusy = true;
   $('workspace').inert = true;
-  $('loom-workspace').inert = true;
+  $('loom-workspace').inert = true; $('fabric-workspace').inert = true;
   $('project-detail').inert = true; $('project-actions').inert = true; $('settings-navigation').inert=true;
   document.querySelector('.top').inert = true;
   // The update panel announces through the non-inert project-state live region.
@@ -176,7 +180,7 @@ async function operation(action,{announce=false}={}) {
   updateStatus();
   try { return await action(); }
   finally {
-    uiBusy = false; $('workspace').inert = false; $('loom-workspace').inert = false;
+    uiBusy = false; $('workspace').inert = false; $('loom-workspace').inert = false; $('fabric-workspace').inert = false;
     $('project-detail').inert = false; $('project-actions').inert = false; $('settings-navigation').inert=false; document.querySelector('.top').inert = false;
     document.body.removeAttribute('aria-busy'); updateStatus();
     if(pendingProjectFocus){restoreProjectFocus(pendingProjectFocus);pendingProjectFocus=null;}
@@ -227,10 +231,10 @@ function updateStatus() {
   }else{link.replaceChildren();delete link.dataset.state;link.removeAttribute('href');link.removeAttribute('title');}
   if(projectEditor?.kind==='publishing'&&projectEditor.statusNode)projectEditor.statusNode.textContent=matches?publication.label:'No publishing status checked.';
 }
-function workspacesDirty() { return !!editor?.dirty || !!loom?.isDirty(); }
+function workspacesDirty() { return !!editor?.dirty || !!loom?.isDirty() || !!fabricPages?.isDirty(); }
 function loadLoomModule() {
   // Importing the module does not mount a workspace or read project data.
-  return loomModule ||= import('./loom.js?v=0.6.0-rc.5&patch=04.20.11').catch(error=>{loomModule=null;throw error;});
+  return loomModule ||= import('./loom.js?v=0.6.0-rc.5&patch=1.3.0').catch(error=>{loomModule=null;throw error;});
 }
 function preloadLoom() {
   const preload=()=>{ if(workspaceStarted && document.body.dataset.access==='ready') void loadLoomModule().catch(()=>{}); };
@@ -241,7 +245,7 @@ function mountLoomOnce() {
   const host=$('loom-workspace');
   if(!loomMount){
     const loading=el('p','Loading Loom…','hint'), panel=el('div',null,'loom-test');loading.setAttribute('role','status');panel.append(loading);host.replaceChildren(panel);host.setAttribute('aria-busy','true');
-    loomMount=loadLoomModule().then(({mountLoom})=>mountLoom({host,knott,notify,onDirty:updateStatus,active:activeWorkspace==='loom'&&!settingsVisible,isVisible:()=>activeWorkspace==='loom'&&!settingsVisible})).then(controller=>{
+    loomMount=loadLoomModule().then(({mountLoom})=>mountLoom({host,knott,notify,onDirty:updateStatus,getAuthoringLevel:()=>experiencePreferences.level,active:activeWorkspace==='loom'&&!settingsVisible,isVisible:()=>activeWorkspace==='loom'&&!settingsVisible})).then(controller=>{
       loom=controller;host.removeAttribute('aria-busy');return controller;
     }).catch(error=>{
       loomMount=null;host.removeAttribute('aria-busy');
@@ -253,20 +257,22 @@ function mountLoomOnce() {
 async function switchWorkspace(next) {
   if(uiBusy)return;
   if(settingsVisible){if(!canLeaveProject())return;closeProject(true);}
-  if(projectEditor || (next===activeWorkspace && (next!=='loom'||loom)))return;
+  if(projectEditor || (next===activeWorkspace && (next!=='loom'||loom)&&(next!=='fabric'||fabricPages?.loaded)))return;
   const ticket=++workspaceRequest;
   activeWorkspace=next;
-  $('workspace').hidden=next!=='workbench';$('loom-workspace').hidden=next!=='loom';
+  $('workspace').hidden=next!=='workbench';$('loom-workspace').hidden=next!=='loom';$('fabric-workspace').hidden=next!=='fabric';
+  $('fabric-view').setAttribute('aria-pressed',String(next==='fabric'));
   $('workbench-view').setAttribute('aria-pressed',String(next==='workbench'));
   $('loom-view').setAttribute('aria-pressed',String(next==='loom'));
-  $('skip-workspace').href=next==='loom'?'#loom-workspace':'#browser';
-  document.title=`Knott / ${next==='loom'?'Loom':'Workbench'}`;
-  if(next==='workbench')void loom?.setActive(false);
-  const host=next==='loom'?$('loom-workspace'):$('workspace');
+  $('skip-workspace').href=next==='loom'?'#loom-workspace':next==='fabric'?'#fabric-workspace':'#browser';
+  document.title=`Knott / ${next==='loom'?'Loom':next==='fabric'?'Fabric':'Workbench'}`;
+  if(next!=='loom')void loom?.setActive(false);
+  const host=next==='loom'?$('loom-workspace'):next==='fabric'?$('fabric-workspace'):$('workspace');
   function restoreFocus(){
     const remembered=workspaceFocus[next];
     if(remembered&&remembered!==host&&host.contains(remembered)&&!remembered.disabled)remembered.focus();
     else if(next==='loom')loom?loom.focus():host.focus();
+    else if(next==='fabric')host.focus();
     else (!$('inspector').hidden?$('inspector-title'):$('browser')).focus();
   }
   restoreFocus();
@@ -278,7 +284,8 @@ async function switchWorkspace(next) {
     const refreshing=loom.setActive(true);
     if(!wasMounted && document.activeElement===host)restoreFocus();
     await refreshing;
-  } else await flushBenchChanges();
+  } else if(next==='fabric'){fabricPages??=mountFabricPages({host,knott,notify,onDirty:updateStatus,getAuthoringLevel:()=>experiencePreferences.level});await fabricPages.refresh();}
+  else await flushBenchChanges();
 }
 function canLeaveProject() {
   return !uiBusy && (!projectEditor?.dirty || confirm('Discard the unsaved changes in these project settings? Previously saved drafts will remain.'));
@@ -296,25 +303,40 @@ function setSettingsVisible(visible) {
   }else{
     dialog.append($('project-head'),$('publishing-tabs'),$('project-detail'),$('project-actions'));
     if(activeWorkspace==='loom')void loom?.setActive(true).catch(showError);
+    if(activeWorkspace==='fabric')fabricPages?.applyExperience();
   }
   $('settings-workspace').hidden=!visible;
   $('workspace').hidden=visible||activeWorkspace!=='workbench';$('loom-workspace').hidden=visible||activeWorkspace!=='loom';
-  $('settings-view').setAttribute('aria-pressed',String(visible));
+  $('settings-menu').setAttribute('aria-pressed',String(visible));
+  $('fabric-workspace').hidden=visible||activeWorkspace!=='fabric';
+  $('fabric-view').setAttribute('aria-pressed',String(!visible&&activeWorkspace==='fabric'));
   $('workbench-view').setAttribute('aria-pressed',String(!visible&&activeWorkspace==='workbench'));
   $('loom-view').setAttribute('aria-pressed',String(!visible&&activeWorkspace==='loom'));
-  $('skip-workspace').href=visible?'#settings-workspace':activeWorkspace==='loom'?'#loom-workspace':'#browser';
-  document.title=`Knott / ${visible?'Settings':activeWorkspace==='loom'?'Loom':'Workbench'}`;
+  $('skip-workspace').href=visible?'#settings-workspace':activeWorkspace==='loom'?'#loom-workspace':activeWorkspace==='fabric'?'#fabric-workspace':'#browser';
+  document.title=`Knott / ${visible?'Settings':activeWorkspace==='loom'?'Loom':activeWorkspace==='fabric'?'Fabric':'Workbench'}`;
   $('project-close').setAttribute('aria-label',visible?'Return to workspace':'Close project dialog');
   $('project-close').title=visible?'Return to workspace':'Close project dialog';
 }
+const specialisedSettings={connections:'settings.advanced',mappings:'settings.advanced',advanced:'settings.advanced',configuration:'settings.configuration'};
+const sectionAllowed=section=>!specialisedSettings[section]||experiencePreferences.allows(specialisedSettings[section]);
+let settingsOptionGroups,settingsLevel;
+function updateSettingsAvailability(){
+  if(settingsLevel===experiencePreferences.level)return;
+  const selector=$('settings-section-select');
+  settingsOptionGroups??=Array.from(selector.querySelectorAll('optgroup'),group=>({group,options:Array.from(group.querySelectorAll('option'))}));
+  for(const [section,id] of Object.entries(settingsSections))$(id).hidden=!sectionAllowed(section);
+  for(const {group,options} of settingsOptionGroups)group.replaceChildren(...options.filter(o=>sectionAllowed(o.value)));
+  settingsLevel=experiencePreferences.level;selector.value=activeSettingsSection;
+}
 function selectSettingsSection(section,title){
+  updateSettingsAvailability();
   for(const [key,id] of Object.entries(settingsSections))$(id).setAttribute('aria-pressed',String(key===section));
   if(Object.hasOwn(settingsSections,section)){activeSettingsSection=section;$('settings-section-select').value=section;}
   $('project-title').textContent=title;
   $('project-detail').scrollTop=0;
 }
 function projectPanel(title,kind) {
-  if(!canLeaveProject())return null;
+  if(!canLeaveProject()||!sectionAllowed(kind))return null;
   const dialog=$('project-dialog'),page=Object.hasOwn(settingsSections,kind);
   if(!projectEditor)projectReturnFocus=document.activeElement;
   projectEditor={kind,dirty:false};
@@ -333,13 +355,13 @@ function restoreProjectFocus(preferred) {
   let target=preferred;
   const menu=target?.closest('details.menu');
   if(menu&&!menu.open)target=menu.querySelector('summary');
-  if(!target||target===document.body||!document.body.contains(target)||target.disabled||target.closest('[hidden]'))target=$(activeWorkspace==='loom'?'loom-view':'workbench-view');
+  if(!target||target===document.body||!document.body.contains(target)||target.disabled||target.closest('[hidden]'))target=$(activeWorkspace==='loom'?'loom-view':activeWorkspace==='fabric'?'fabric-view':'workbench-view');
   target.focus();
 }
 function closeProject(force=false) {
   if(!force&&!canLeaveProject())return;
   projectEditor=null;setSettingsVisible(false);if($('project-dialog').open)$('project-dialog').close();document.body.append($('toast'));
-  const target=projectReturnFocus||$(activeWorkspace==='loom'?'loom-view':'workbench-view');
+  const target=projectReturnFocus||$(activeWorkspace==='loom'?'loom-view':activeWorkspace==='fabric'?'fabric-view':'workbench-view');
   projectReturnFocus=null;
   if(uiBusy)pendingProjectFocus=target;else restoreProjectFocus(target);
 }
@@ -401,7 +423,11 @@ function markNav() {
   $('new-label').textContent=$('new').title;
   $('workspace-hint').textContent=bench==='strings'?'Fields define the selected string. Choose a field to edit it. Order arranges fields for every knot. Save stages the whole structure.':'A string is a collection, such as Games or Recipes. Open a knot to edit it. Columns controls the table layout; Page fields is in String actions.';
   $('view-menu').hidden = bench === 'strings';
-  $('select-mode').hidden=!schema;
+  $('select-mode').hidden=!schema||(!selectionMode&&!experiencePreferences.allows('workbench.bulk-edit'));
+  if(editor?.kind==='schema'&&!$('inspector').hidden){
+    const sourceAvailable=editor.tab==='source'||experiencePreferences.allows('workbench.schema-source');
+    $('source-tab').hidden=!sourceAvailable;$('inspector-tabs').hidden=!sourceAvailable;
+  }
   $('select-mode').title=bench==='strings'?'Select fields':'Select knots';$('select-mode').setAttribute('aria-label',$('select-mode').title);$('selection-bar').setAttribute('aria-label',bench==='strings'?'Field selection':'Knot selection');
   $('select-mode').setAttribute('aria-pressed',String(selectionMode));
   $('structure-state').hidden = !(editor?.kind==='schema' && editor.dirty && $('inspector').hidden);
@@ -424,7 +450,7 @@ function benchDependsOn(name) {
 function queueBenchChange(event) {
   benchPending.add(event?.string||'*');updateStatus();
   if(activeWorkspace==='workbench'&&!uiBusy)void flushBenchChanges().catch(showError);
-  else if(activeWorkspace==='loom'){
+  else if(activeWorkspace==='loom'||activeWorkspace==='fabric'){
     // Project-wide controls still need the manifest, but not the hidden table.
     const ticket=++projectConfigTicket;
     void knott.config().then(next=>{if(ticket===projectConfigTicket){projectManifest=next;updateStatus();}}).catch(showError);
@@ -556,6 +582,7 @@ function toggleSelection(key,event={}){
 function toggleSelectionMode(){
   if(uiBusy||!schema)return;
   if(selectionMode){leaveSelection();return;}
+  if(!experiencePreferences.allows('workbench.bulk-edit'))return;
   if(!canLeave())return;
   editor=null;selected=null;$('inspector').hidden=true;selectionMode=true;selectionScope=selectionContext();markNav();renderRecords();
 }
@@ -583,7 +610,7 @@ function openSelection(){
   const del=button(`Delete ${records.length} selected knot${records.length===1?'':'s'}`,safe(()=>deleteSelected(current)),'destructive selection-delete','trash');del.disabled=!records.length;
   const discard=button(`Discard ${drafts.length} selected draft${drafts.length===1?'':'s'}`,safe(()=>discardSelected(current)),'destructive selection-delete','file-x');discard.disabled=!drafts.length;
   mountBulkEditor(current,actions);
-  actions.append(button('Edit sequentially',safe(()=>openSequence(current)),'bulk-action','list-checks'));
+  if(experiencePreferences.allows('workbench.sequential-edit'))actions.append(button('Edit sequentially',safe(()=>openSequence(current)),'bulk-action','list-checks'));
   if(actions.children.length)actions.append(el('hr',null,'project-menu-divider'));
   actions.append(discard,del);
   for(const action of actions.querySelectorAll('button'))action.addEventListener('click',()=>{menu.open=false;if(editor===current)trigger.focus({preventScroll:true});});
@@ -914,6 +941,7 @@ function applySource() {
 async function switchEditorTab(tab) {
   if (uiBusy) return;
   if (!editor || editor.tab === tab) return;
+  if(tab==='source'&&editor.kind==='schema'&&!experiencePreferences.allows('workbench.schema-source'))return;
   applySource(); editor.tab = tab; editor.source = tab === 'source' ? stringify(editor.data) : null; if(editor.draftId){try{persistEditorial(editor);}catch(error){editor.dirty=true;notify(error.message,'error');}} await renderEditor();
 }
 async function quickAddToRecord(current, field, reference, trigger) {
@@ -955,6 +983,9 @@ async function renderEditor() {
     : ({columns:'Columns',order:'Field order',pages:'Page fields'})[current.openField] ? ({columns:'Columns',order:'Field order',pages:'Page fields'})[current.openField]
       : current.data.fields[current.openField]?.label || current.data.fields[current.openField]?.name || 'Structure';
   panel(title, true);
+  const sourceAvailable=isRecord||current.tab==='source'||experiencePreferences.allows('workbench.schema-source');
+  $('source-tab').hidden=!sourceAvailable;
+  $('inspector-tabs').hidden=!sourceAvailable;
   $('form-tab').setAttribute('aria-pressed',String(current.tab === 'form')); $('source-tab').setAttribute('aria-pressed',String(current.tab === 'source'));
   if (current.tab === 'source') {
     const label = el('label','YAML source','field-label'), source = el('textarea',null,'source-editor'); source.id = 'yaml-source'; label.htmlFor = source.id;
@@ -1159,11 +1190,21 @@ async function renderStructure(current,ticket) {
     const index=current.openField, field=structure.fields[index];
     if(!field){root.append(el('p','Select a field','muted'));return;}
     const body=el('div',null,'structure-field-body');
+    // Existing Relations remain in the full schema and are still resolved in
+    // record forms. Basic inspects their definition without rewriting it.
+    const canConfigureRelation=experiencePreferences.allows('workbench.relations');
+    if(field.type==='relation'&&!canConfigureRelation){
+      for(const [name,value] of [['Label',field.label||field.name],['Field key',field.name],['Type','Relation'],['Source string',manifest.strings[field.string]?.label||field.string],['Reference field',field.reference]]){
+        body.append(formField(name,value||'',()=>{},{readOnly:true}).wrapper);
+      }
+      body.append(el('p','Switch to Advanced in Settings > Experience to configure this Relation.','hint'));
+      root.append(body);return;
+    }
     const label=formField('Label',field.label || '',value=>{field.label=value;setInspectorTitle(value || field.name);modified();if(bench==='strings')renderFieldList(current);});
     const isExisting=current.originalKeys.has(field.name);
     const key=formField('Field key',field.name,value=>{field.name=value.trim();modified();},{readOnly:isExisting,hint:isExisting?'Saved field keys stay stable. Change the label instead.':'Use a key such as title or player_count.'});
     if(isExisting){key.wrapper.append(el('p','Saved key — change its label instead.','muted'));key.input.addEventListener('keydown',event=>{if((event.key.length===1||['Backspace','Delete'].includes(event.key))&&!event.ctrlKey&&!event.metaKey&&!event.altKey){event.preventDefault();notify('Field key cannot be changed. Change its label instead.','error');}});}
-    const type=formField('Type',field.type,value=>{field.type=value;delete field.default;delete field.order;if(value!=='structured-list'){delete field.fields;delete field.itemFormat;}if(value!=='markdown')delete field.internalReferences;if(!['reference','relation'].includes(value)){delete field.string;delete field.display;delete field.filters;} if(value!=='reference')delete field.excludeSelf;if(value!=='relation'){delete field.reference;delete field.perKnot;delete field.order;delete field.hideEmpty;}else{delete field.required;delete field.default;}modified();safe(renderEditor)();},{options:fieldTypes.map(value=>({value,label:value==='structured-list'?'structured list':value})),hint:'Controls the stored value and the editing control. Existing knots must remain valid.'});
+    const type=formField('Type',field.type,value=>{field.type=value;delete field.default;delete field.order;if(value!=='structured-list'){delete field.fields;delete field.itemFormat;}if(value!=='markdown')delete field.internalReferences;if(!['reference','relation'].includes(value)){delete field.string;delete field.display;delete field.filters;} if(value!=='reference')delete field.excludeSelf;if(value!=='relation'){delete field.reference;delete field.perKnot;delete field.order;delete field.hideEmpty;}else{delete field.required;delete field.default;}modified();safe(renderEditor)();},{options:fieldTypes.filter(value=>value!=='relation'||canConfigureRelation).map(value=>({value,label:value==='structured-list'?'structured list':value})),hint:'Controls the stored value and the editing control. Existing knots must remain valid.'});
     const flags=el('div',null,'checkbox-grid');flags.setAttribute('role','group');flags.setAttribute('aria-label','Field options');
     if(field.type!=='relation')flags.append(toggle('Required',field.required===true,value=>{field.required=value;modified();}));
     if(field.type==='number')flags.append(toggle('Whole numbers only',field.integer===true,value=>{field.integer=value;modified();}));
@@ -1355,11 +1396,50 @@ async function configuration() {
   if(mounted && projectEditor===current) current.save=mounted.submit;
 }
 function appearance(section='appearance') {
-  if(uiBusy)return;
+  if(uiBusy||!sectionAllowed(section))return;
   if(projectEditor?.kind==='appearance'&&settingsVisible){projectEditor.showSection(section);return;}
   const manifest=projectManifest;
   const current = projectPanel('Appearance', 'appearance');
   if (!current) return;
+  const experience=el('section',null,'settings-form-section');
+  const comparison=el('fieldset',null,'experience-comparison');
+  comparison.append(el('legend','Authoring level','field-label'));
+  const options=el('div',null,'experience-options');
+  const choices=[];
+  function syncExperienceChoice(){
+    for(const choice of choices){
+      const selected=choice.input.value===experiencePreferences.level;
+      choice.input.checked=selected;
+      choice.card.classList.toggle('is-selected',selected);
+      choice.status.textContent=selected?'Selected':'Select';
+    }
+  }
+  function selectExperience(value){
+    if(!experiencePreferences.setLevel(value))notify('This preference will last for this visit only.');
+    syncExperienceChoice();markNav();updateSettingsAvailability();
+  }
+  for(const level of authoringLevels){
+    const card=el('label',null,'experience-option');
+    const title=el('strong',level==='basic'?'Basic':'Advanced','experience-option-title');
+    title.id=`experience-title-${level}`;
+    const input=el('input');input.type='radio';input.name='authoring-level';input.id=`authoring-level-${level}`;input.value=level;
+    input.setAttribute('aria-labelledby',title.id);
+    input.setAttribute('aria-describedby',`experience-summary-${level}`);
+    const status=el('span',null,'experience-option-status');
+    const head=el('span',null,'experience-option-head');head.append(input,title,status);
+    const summary=el('span',level==='basic'?'Content, pages and common interactions.':'Full authoring and configuration.','hint');summary.id=`experience-summary-${level}`;
+    const list=el('span',null,'experience-feature-list');list.setAttribute('role','list');
+    for(const [name,capability] of experienceComparison){
+      const visible=allowsAuthoring(level,capability);
+      const row=el('span',null,`experience-feature${visible?'':' is-hidden-feature'}`);row.setAttribute('role','listitem');
+      row.append(el('span',name),el('span',visible?'Visible':'Hidden','experience-feature-state'));
+      list.append(row);
+    }
+    card.append(head,summary,list);options.append(card);choices.push({input,card,status});
+    input.addEventListener('change',()=>{if(input.checked)selectExperience(level);});
+  }
+  comparison.append(options);syncExperienceChoice();
+  experience.append(comparison,el('p','Existing advanced components remain active. Switch levels at any time; project data and publication are unchanged.','hint'),button('Restore experience default',()=>selectExperience('advanced'),'settings-reset','undo'));
   const heading = el('div', null, 'section-heading');
   heading.append(el('h3', 'Workbench'), helpHint('Mode and density apply immediately in this browser. They do not change the website or create project drafts.', 'Help: Workbench appearance'));
   const mode = formField('Mode', appearancePreferences.mode, appearancePreferences.setMode, {
@@ -1393,7 +1473,7 @@ function appearance(section='appearance') {
   }
   accessibility.append(button('Restore accessibility defaults',()=>appearancePreferences.resetAccessibility(),'settings-reset','undo'));
   const websiteHost=el('div',null,'settings-website');
-  $('project-detail').append(preferences,accessibility,websiteHost);
+  $('project-detail').append(experience,preferences,accessibility,websiteHost);
   let website, activeSection=section;
   const saveAppearance = safe(async () => {
     if (projectEditor !== current || uiBusy || !website?.dirty || website.checking) return;
@@ -1416,17 +1496,17 @@ function appearance(section='appearance') {
       if (projectEditor !== current) return;
       current.dirty = dirty; $('project-state').textContent = dirty ? 'Unsaved' : '';
       save.disabled = !dirty || checking;
-      save.hidden=['preferences','accessibility'].includes(activeSection)&&!dirty;
+      save.hidden=['experience','preferences','accessibility'].includes(activeSection)&&!dirty;
     },
     onError: showError
   });
   const scope=el('span','Project settings · Save stages changes locally','field-hint');
   $('project-actions').append(scope,el('span', null, 'grow'), button('Done', () => closeProject(), ''), save);
   current.showSection=section=>{
-    activeSection=section;const local=['preferences','accessibility'].includes(section);preferences.hidden=section!=='preferences';accessibility.hidden=section!=='accessibility';websiteHost.hidden=local;save.hidden=local&&!website.dirty;
+    activeSection=section;const local=['experience','preferences','accessibility'].includes(section);experience.hidden=section!=='experience';preferences.hidden=section!=='preferences';accessibility.hidden=section!=='accessibility';websiteHost.hidden=local;save.hidden=local&&!website.dirty;
     website.showSection(local?'appearance':section);
     scope.textContent=local?(website.dirty?'Local preferences apply immediately. Website changes are pending.':'Local preferences apply immediately.'):'Project settings · Save stages changes locally';
-    selectSettingsSection(section,({preferences:'Preferences',accessibility:'Accessibility',appearance:'Appearance',content:'Content',connections:'Connections',regions:'Regions',mappings:'Field mappings',advanced:'Advanced'})[section]);
+    selectSettingsSection(section,({experience:'Experience',preferences:'Preferences',accessibility:'Accessibility',appearance:'Appearance',content:'Content',connections:'Connections',regions:'Regions',mappings:'Field mappings',advanced:'Advanced'})[section]);
     if(document.activeElement!==$('settings-section-select'))$(websiteSections[section]).focus();
   };
   current.showSection(section);
@@ -1661,7 +1741,6 @@ function renderUpdateStatus(){
 function openUpdates(){
   const current=projectPanel('Updates','updates');if(!current)return;
   const root=$('project-detail');
-  root.append(el('p','Core updates only. Project data, themes and drafts are preserved.','hint'));
   const source=el('a',releaseRepository);source.href=releaseRepository;source.target='_blank';source.rel='noopener noreferrer';root.append(source);
   const automatic=toggle('Check automatically when Workbench opens',updateChecks.automatic,value=>{
     if(!updateChecks.setAutomatic(value))notify('Could not save this preference in browser storage. It applies for this visit only.','error');
@@ -1806,6 +1885,7 @@ function guardReconciliation(paths) {
   const changed=new Set(paths), definition=manifest.strings[stringName];
   const workbenchAffected=changed.has('knott.yaml') || (definition&&(changed.has(definition.data)||changed.has(definition.schema)));
   if(editor?.dirty&&workbenchAffected)throw new Error('Save or discard the unfinished Workbench form before resolving its files. Your form is unchanged.');
+  if(fabricPages?.isDirty()&&changed.has('knott.yaml'))throw new Error('Save or discard the unfinished Fabric changes before resolving project configuration.');
   if(loom?.isDirty()&&(changed.has('knott.yaml')||changed.has(projectManifest.weaves || 'fabric/weaves/saved.yaml')||changed.has('fabric/weaves/chains.yaml')))throw new Error('Save or discard the unfinished Loom form before resolving its configuration file. Your form is unchanged.');
 }
 async function refreshReconciledEditors(paths, previousManifest) {
@@ -1832,6 +1912,7 @@ async function refreshReconciledEditors(paths, previousManifest) {
     }
   }
   if(loom)await loom.refresh();
+  if(fabricPages)await fabricPages.refresh();
   updateStatus();
 }
 async function reviewGitHubChanges({changes=knott.changes(),reviewState,review}={}) {
@@ -1972,7 +2053,7 @@ $('select-mode').onclick=toggleSelectionMode;
 function closeEditor(){if(uiBusy)return;if(isSelectionEditor()){if(!canLeave())return;editor=bench==='strings'?schemaListEditor():null;$('inspector').hidden=true;renderRecords();return;}if(editor?.kind==='schema'){try{applySource();editor.tab='form';editor.openField=null;$('inspector').hidden=true;markNav();renderRecords();}catch(error){showError(error);}return;}dismiss();}
 $('close').onclick=closeEditor;$('form-tab').onclick=safe(()=>switchEditorTab('form'));$('source-tab').onclick=safe(()=>switchEditorTab('source'));
 $('publishing-menu').onclick=safe(openRepository);$('settings-menu').onclick=safe(()=>appearance());
-$('settings-view').onclick=safe(()=>appearance());
+$('fabric-view').onclick=safe(()=>switchWorkspace('fabric'));
 for(const [section,id] of Object.entries(websiteSections))$(id).onclick=safe(()=>appearance(section));
 $('configuration').onclick=safe(configuration);$('project-settings').onclick=safe(openRepository);$('commit').onclick=showCommit;
 $('getting-started').onclick=openGettingStarted;
@@ -1982,7 +2063,7 @@ $('settings-section-select').onchange=async()=>{
   const selector=$('settings-section-select'),target=selector.value;
   // Reuse the normal navigation and its dirty-form guard. Restore the actual
   // selection if navigation is refused or fails.
-  try { if(Object.hasOwn(settingsSections,target)&&target!==activeSettingsSection)await $(settingsSections[target]).onclick?.(); }
+  try { if(Object.hasOwn(settingsSections,target)&&sectionAllowed(target)&&target!==activeSettingsSection)await $(settingsSections[target]).onclick?.(); }
   finally { selector.value=activeSettingsSection; }
 };
 $('workbench-view').onclick=safe(()=>switchWorkspace('workbench'));
@@ -2012,6 +2093,7 @@ document.addEventListener('keydown',event=>{
     if(uiBusy)return;
     if(projectEditor)return projectEditor.save?.();
     if(activeWorkspace==='loom')return safe(()=>loom?.save())();
+    if(activeWorkspace==='fabric')return safe(()=>fabricPages?.save())();
     if(editor?.kind==='record')return safe(saveEditorial)();
     if(editor?.kind==='sequence'&&editor.dirty)return safe(()=>saveSequence(editor,false))();
     if(editor?.kind==='selection'&&editor.dirty)return safe(()=>applyBulkSelection(editor,false))();
@@ -2035,6 +2117,7 @@ try{
   if(first)await selectString(first,{initial:true});else emptyWorkspace();
   const parameters = new URLSearchParams(globalThis.location?.search || '');
   if (parameters.get('view') === 'loom') await switchWorkspace('loom');
+  if (parameters.get('view') === 'fabric') await switchWorkspace('fabric');
   if (parameters.get('setup') === '1') openGettingStarted();
 }catch(error){$('heading').textContent='Unable to load';showError(error);}
 

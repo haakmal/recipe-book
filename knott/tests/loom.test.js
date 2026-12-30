@@ -41,7 +41,7 @@ class Element {
   focus() { globalThis.document.activeElement = this; }
   select() { this.selectionMade = true; }
 }
-globalThis.document = { createElement: tag => new Element(tag), activeElement: null };
+globalThis.document = { createElement: tag => new Element(tag), createElementNS: (_ns,tag) => new Element(tag), activeElement: null };
 let confirmation = true;
 globalThis.confirm = () => confirmation;
 const copied = [];
@@ -60,14 +60,15 @@ async function chooseKnot(view, id, checked = true) {
   node.checked = checked; await node.fire('change'); await settle();
   return node;
 }
-async function setup({ items = initial, path = 'data/weaves.yaml', raw } = {}) {
+async function setup({ items = initial, path = 'data/weaves.yaml', raw, relation = false, getAuthoringLevel } = {}) {
   confirmation = true;
   const files = new Map(fixtures), manifest = parse(files.get('knott.yaml'));
+  if(relation){const schema=parse(files.get('data/schemas/games.yaml'));schema.fields.push({name:'play_records',label:'Play records',type:'relation',string:'plays',reference:'game_id'});files.set('data/schemas/games.yaml',stringify(schema));}
   manifest.weaves = path; files.set('knott.yaml', stringify(manifest)); files.set(path, raw ?? stringify(items));
   const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
   const knott = createKnott({ base: new URL('https://loom.test/'), storage, fetcher: async url => { const source = files.get(new URL(url).pathname.slice(1)); return { ok: source !== undefined, status: source === undefined ? 404 : 200, text: async () => source ?? '' }; } });
   const host = new Element('main'), notices = [];
-  const controller = await mountLoom({ host, knott, notify: (message, kind) => notices.push({ message, kind }) });
+  const controller = await mountLoom({ host, knott, getAuthoringLevel, notify: (message, kind) => notices.push({ message, kind }) });
   const byId = id => host.querySelector(`#${id}`);
   const input = name => [...host.querySelectorAll('input,select,textarea')].find(node => node.name === name);
   const edit = async (name, value, event = 'input') => { const node = input(name); assert.ok(node, `Missing control ${name}`); node.value = String(value); await node.fire(event); await settle(); };
@@ -81,12 +82,12 @@ await test('Loom is a compact labelled editor and uses the runtime component for
   assert.equal(view.byId('loom-save').disabled, true);
   assert.equal(view.controller.isDirty(), false);
   assert.equal(view.input('type').value, 'randomiser');
-  assert.deepEqual(view.input('type').children.map(node => [node.value, node.textContent]), [['randomiser', 'Randomiser'], ['filter', 'Filtered list'], ['counter', 'Counter'], ['form', 'Input'], ['filter-controls', 'Filter'], ['reference-matcher', 'Reference matcher']]);
+  assert.deepEqual(view.input('type').children.map(node => [node.value, node.textContent]), [['randomiser', 'Randomiser'], ['filter', 'Filtered list'], ['counter', 'Counter'], ['aggregate', 'Aggregate'], ['form', 'Input'], ['filter-controls', 'Filter'], ['reference-matcher', 'Reference matcher']]);
   assert.ok([...view.host.querySelectorAll('label')].some(node => node.textContent === 'Type' && node.htmlFor === view.input('type').id));
   assert.ok(view.host.querySelector('.knott-weave-action'));
   assert.equal(view.byId('loom-code-toggle').textContent, 'View code');
   assert.equal(view.byId('loom-code-toggle').querySelector('span').dataset.icon, 'code');
-  assert.ok([...view.host.querySelectorAll('label,h2,h3')].every(node => !node.querySelector('.icon')));
+  assert.ok([...view.host.querySelectorAll('label,h2,h3')].every(node => !node.querySelector('.icon') || node.className.includes('loom-selector')));
   assert.ok([...view.host.querySelectorAll('span')].some(node => node.dataset.icon === 'shuffle'));
   assert.ok([...view.host.querySelectorAll('summary')].every(node => node.getAttribute('aria-label')?.startsWith('Help:')));
   assert.equal(view.byId('loom-code').hidden, true);
@@ -1013,7 +1014,7 @@ await test('Loom discovers theme and saved Threads by source and retains manual 
  view.files.set('fabric/themes/index/theme.yaml',stringify(contract));
  // Reopen with a fresh client to avoid a previously cached missing contract.
  view.controller.destroy();await view.knott.readFile('fabric/themes/index/theme.yaml',{fresh:true});view.controller=await mountLoom({host:view.host,knott:view.knott});
- const choices=view.input('fromThread-choice');assert.ok(choices);assert.ok(choices.children.some(o=>o.value==='shelf'&&o.textContent.includes('Reference shelf')));assert.ok(!choices.children.some(o=>o.value==='sessions'));
+ const choices=view.input('fromThread-choice');assert.ok(choices);assert.ok(Array.from(choices.querySelectorAll('option')).some(o=>o.value==='shelf'));assert.ok(!Array.from(choices.querySelectorAll('option')).some(o=>o.value==='sessions'));
  await view.edit('fromThread-choice','shelf','change');assert.equal(view.input('fromThread').value,'shelf');assert.match(view.host.textContent,/Reference shelf \(theme\)/);assert.equal(view.controller.isDirty(),true);
  await view.edit('fromThread-choice',':custom','change');await view.edit('fromThread','tonight');assert.equal(view.input('fromThread').value,'tonight');await view.byId('loom-save').fire('click');await settle();assert.equal((await view.saved()).find(w=>w.id==='game-picker').fromThread,'tonight');view.controller.destroy();
 });
@@ -1161,4 +1162,82 @@ await test('Mobile Open Weave selects its editor and Chain preview retains its i
     await v.byId('loom-preview-toggle').fire('click');await v.byId('loom-preview-chain').fire('click');await settle();const preview=v.byId('loom-chain-preview');const input=[...preview.querySelectorAll('input')].find(n=>n.getAttribute('aria-label')==='Players');assert.ok(input);input.value='3';await input.fire('input');await settle();await click(preview,'Run');const before=preview.textContent;
     await v.byId('loom-chains-toggle').fire('click');assert.equal(v.byId('loom-test').hidden,true);await v.byId('loom-weaves-toggle').fire('click');await v.byId('loom-preview-toggle').fire('click');await settle();assert.equal(v.byId('loom-config').hidden,true);assert.equal(panel().hidden,true);assert.equal(v.byId('loom-test').hidden,false);assert.equal(preview.textContent,before);assert.equal([...preview.querySelectorAll('input')].find(n=>n.getAttribute('aria-label')==='Players'),input);assert.equal(input.value,'3');assert.equal(v.controller.isDirty(),false);
   }finally{v?.controller.destroy();if(previous)Object.defineProperty(globalThis,'matchMedia',previous);else delete globalThis.matchMedia;}
+});
+
+await test('Aggregate editor saves a typed calculation separately from chart presentation, and previews without writes', async()=>{
+  const view=await setup();await view.click('New weave');await view.edit('name','Play statistics');await view.edit('type','aggregate','change');await view.edit('source','plays','change');
+  await view.edit('aggregateOperation','mean','change');await view.edit('aggregateField','players','change');await view.edit('aggregateGroup','game_id','change');
+  assert.equal(view.input('aggregateChart').value,'bar');assert.ok(view.host.querySelector('.knott-aggregate-bars'));assert.match(view.host.querySelector('.knott-aggregate-bars').textContent,/Azul2.5/);
+  assert.deepEqual(view.knott.changes(),[]);await view.edit('aggregateChart','table','change');assert.ok(view.host.querySelector('.knott-aggregate-table'));await view.click('Save');
+  const item=(await view.saved()).find(w=>w.name==='Play statistics');assert.deepEqual(item.aggregate,{operation:'mean',field:'players',groupBy:'game_id'});assert.equal(item.chart,'table');
+  await view.edit('aggregateGroup','date','change');await view.edit('aggregateChart','line','change');assert.equal(view.input('aggregateOrder').value,'group-asc');assert.ok(view.host.querySelector('.knott-aggregate-line'));view.controller.destroy();
+});
+
+await test('Loom saves an Aggregate Thread and calendar interval, then clears the interval on changing grouping Field',async()=>{
+ const view=await setup({items:[{id:'history-count',name:'History counter',type:'counter',source:'plays',fromThread:'history'},{id:'monthly',name:'Monthly plays',type:'aggregate',source:'plays',aggregate:{operation:'count',groupBy:'date'},chart:'bar'}]});
+ await view.edit('weave','monthly','change');
+ await view.edit('aggregateInterval','month','change');await view.edit('fromThread-choice','history','change');
+ assert.equal(view.input('fromThread').value,'history');assert.match(view.host.querySelector('.knott-aggregate-bars').textContent,/2026-09/);assert.deepEqual(view.knott.changes(),[]);
+ await view.click('Save');const item=(await view.saved()).find(w=>w.id==='monthly');assert.equal(item.aggregate.interval,'month');assert.equal(item.fromThread,'history');
+ await view.edit('aggregateGroup','players','change');assert.equal(view.input('aggregateInterval'),undefined);await view.click('Save');assert.equal((await view.saved()).find(w=>w.id==='monthly').aggregate.interval,undefined);view.controller.destroy();
+});
+
+await test('Loom authors relational aggregates using related schema fields and coverage',async()=>{
+ const view=await setup({relation:true});await view.click('New weave');await view.edit('name','Collection coverage');await view.edit('type','aggregate','change');await view.edit('source','games','change');await view.edit('aggregateRelation','play_records','change');assert.match(view.host.querySelector('.knott-aggregate-bars').textContent,/Azul2/);assert.match(view.host.querySelector('.knott-aggregate-bars').textContent,/Cascadia0/);
+ await view.edit('aggregateOperation','mean','change');await view.edit('aggregateField','players','change');assert.match(view.host.querySelector('.knott-aggregate-bars').textContent,/Azul2.5/);
+ await view.edit('aggregateRelationMode','coverage','change');assert.ok(view.host.querySelector('.knott-aggregate-donut'));assert.deepEqual(view.knott.changes(),[]);await view.click('Save');const item=(await view.saved()).find(w=>w.name==='Collection coverage');assert.deepEqual(item.aggregate,{operation:'count',relation:'play_records',relationMode:'coverage'});assert.equal(item.chart,'donut');view.controller.destroy();
+});
+
+await test('Grouped Weave picker retains IDs without a redundant toolbar icon',async()=>{
+  const v=await setup({items:[...initial,{id:'other-count',name:'Another count',type:'counter',source:'games'}]});
+  const picker=v.byId('loom-weave');const groups=Array.from(picker.querySelectorAll('optgroup'));
+  assert.deepEqual(groups.map(g=>g.label),['Counter','Randomiser']);
+  assert.deepEqual(Array.from(groups[0].querySelectorAll('option')).map(o=>o.value),['other-count','game-count']);
+  assert.equal(v.host.querySelector('.loom-selected-kind'),null);assert.equal(v.host.querySelector('.loom-weave-head')?.querySelector('h2')?.textContent,'Weaves');
+  await v.edit('weave','other-count','change');assert.equal(v.byId('loom-weave').value,'other-count');
+  assert.equal(v.host.querySelector('.loom-selected-kind'),null);assert.equal(v.controller.isDirty(),false);v.controller.destroy();
+});
+
+
+await test('Basic Loom retains advanced definitions, previews and existing known connections',async()=>{
+  let level='basic';
+  const aggregate={id:'stats',name:'Play statistics',type:'aggregate',source:'plays',aggregate:{operation:'mean',field:'players',groupBy:'game_id'},chart:'bar',custom:{keep:true}};
+  const context={id:'page-input',name:'Page input',type:'filter',source:'games',filters:[{field:'min_players',operator:'lte',context:'players'}]};
+  const items=[...initial,{id:'linked',name:'Linked counter',type:'counter',source:'games',fromThread:'shelf'},aggregate,context];
+  const v=await setup({items,getAuthoringLevel:()=>level});
+  try{
+    assert.equal(v.byId('loom-chains-toggle').hidden,true);assert.equal(v.byId('loom-chain-panel').hidden,true);assert.ok(hidden(v.byId('loom-preview-chain')));
+    assert.deepEqual(v.input('type').children.map(n=>n.value),['randomiser','filter','counter','form','filter-controls']);
+    assert.ok(hidden(v.byId('loom-code-toggle')));assert.equal(v.byId('loom-copy').disabled,false);
+    assert.equal(v.input('rule-0-source'),undefined);
+    await v.edit('weave','stats','change');assert.equal(v.input('aggregateOperation'),undefined);assert.equal(v.byId('loom-save').disabled,true);assert.equal(v.byId('loom-delete').disabled,true);assert.ok(v.host.querySelector('.knott-aggregate-bars'));assert.match(v.byId('loom-config').textContent,/Switch to Advanced/);
+    assert.equal(await v.controller.save(),false);assert.deepEqual(v.knott.changes(),[]);
+    await v.edit('weave','page-input','change');assert.equal(v.input('type'),undefined);assert.ok(v.input('preview-players'));assert.equal(await v.controller.save(),false);
+    await v.edit('weave','linked','change');assert.equal(v.input('fromThread-choice').value,'shelf');assert.equal(v.input('fromThread'),undefined);
+    await v.edit('name','Renamed counter');await v.click('Save');const saved=await v.saved();assert.deepEqual(saved.find(w=>w.id==='stats'),aggregate);assert.deepEqual(saved.find(w=>w.id==='page-input'),context);assert.equal(saved.find(w=>w.id==='linked').fromThread,'shelf');
+    await v.edit('weave','stats','change');level='advanced';await v.controller.setActive(true);await settle();assert.equal(v.input('aggregateOperation').value,'mean');assert.equal(v.byId('loom-chains-toggle').hidden,false);
+  }finally{v.controller.destroy();}
+});
+
+await test('Basic Loom keeps common Input and Filter creation usable without page-value configuration',async()=>{
+  const v=await setup({getAuthoringLevel:()=> 'basic'});
+  try{
+    await v.click('New weave');await v.edit('name','Simple Filter');await v.edit('type','filter-controls','change');assert.ok(v.input('thread'));assert.equal(v.input('thread').value,'games-view');
+    await v.edit('type','form','change');await v.edit('source','plays','change');assert.equal(v.input('targetFromPage'),undefined);
+    assert.ok(v.input('value-source-players'));assert.ok(!v.input('value-source-players').children.some(n=>n.value==='context'));
+    assert.equal(v.controller.isDirty(),true);assert.deepEqual(v.knott.changes(),[]);
+  }finally{v.controller.destroy();}
+});
+
+await test('Switching experience preserves unfinished Weaves and Chains, then restores the independent Advanced layout',async()=>{
+  let level='advanced';const previous=Object.getOwnPropertyDescriptor(globalThis,'localStorage');const store=new Map();Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}});
+  const v=await setup({getAuthoringLevel:()=>level});
+  try{
+    await v.byId('loom-chains-toggle').fire('click');await settle();assert.equal(v.host.querySelector('.loom-body').dataset.panelCount,'3');
+    await v.edit('name','Unfinished weave');const name=v.input('name');await v.controller.setActive(false);level='basic';await v.controller.setActive(true);await settle();assert.equal(v.input('name'),name);assert.equal(name.value,'Unfinished weave');assert.equal(v.byId('loom-chains-toggle').hidden,false);assert.deepEqual(v.knott.changes(),[]);
+    await v.click('Discard');await settle();assert.equal(v.byId('loom-chains-toggle').hidden,true);assert.equal(v.host.querySelector('.loom-body').dataset.panelCount,'2');assert.equal(v.controller.isDirty(),false);
+    level='advanced';await v.controller.setActive(true);await settle();assert.equal(v.host.querySelector('.loom-body').dataset.panelCount,'3');
+    await v.click('New Chain');await v.edit('chain-name','Unfinished chain','change');level='basic';await v.controller.setActive(true);await settle();assert.equal(v.byId('loom-chains-toggle').hidden,false);assert.equal(v.input('chain-name').value,'Unfinished chain');assert.equal(v.controller.isDirty(),true);
+    await v.click('Discard Chain');await settle();assert.equal(v.byId('loom-chains-toggle').hidden,true);assert.deepEqual(v.knott.changes(),[]);assert.equal(v.controller.isDirty(),false);
+  }finally{v.controller.destroy();if(previous)Object.defineProperty(globalThis,'localStorage',previous);else delete globalThis.localStorage;}
 });

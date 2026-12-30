@@ -2,6 +2,10 @@
 
 Model what you know before deciding what a website should look like. In the boardgame example, a game and a play session are different things. Keep them in separate Strings so a game can have many recorded sessions without maintaining a second, manually edited count.
 
+## Authoring level
+
+Settings > Experience controls which specialised authoring actions are offered. Basic retains ordinary content and Field editing, References, record Source and layout controls. Use Advanced for multi-selection, sequential editing, Relation configuration and schema Source. Existing Relations continue to appear in record forms. Switching levels does not discard open edits or alter project data.
+
 ## Define the Strings
 
 In Workbench, select a String or use its creation action. The starter already provides these two Strings. Open Fields to inspect and modify their schemas.
@@ -75,3 +79,7 @@ For the Games String, keep Title as the primary label, categories and player ran
 ## Repeated structured content
 
 Some collections need repeated groups rather than a plain text List. For example, a boardgame might store several editions, each with a year, publisher and language. Each item in a Structured list has its own stable ID and typed subfields. An opted-in Markdown note can reference `[[editions.id=first.year]]` without duplicating the year. The recipe book uses the same capability for ingredients, quantities and units. See [Structured lists and internal references](../structured-content.md) for schema, editor and rendering examples.
+
+## Editorial tools in 1.0
+
+Use bulk selection for reviewed changes, Quick Add to create referenced Knots from a form, and readable item identifiers in structured lists. Markdown Source and Inline references are alternate views of the same source; Preview renders the resolved content. Save draft preserves unfinished edits, Mark ready validates and stages them. See [structured content](../structured-content.md) and [Workbench](../workbench.md).
